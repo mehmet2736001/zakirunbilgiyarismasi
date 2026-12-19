@@ -657,7 +657,7 @@ except Exception as e:
 try:
     status, page_bytes = http_get("/oyun/sure-ezberleme")
     page_str = page_bytes.decode('utf-8', errors='ignore')
-    has_title = "SÛRE EZBERLEME OYUNU" in page_str
+    has_title = "SÛRE EZBERLEME" in page_str
     has_question = "Dinlenen âyetten sonraki âyet hangisi, işaretleyiniz" in page_str
     has_respect = "respect-banner" in page_str
     has_scheherazade = "Scheherazade New" in page_str
@@ -758,7 +758,7 @@ except Exception as e:
 try:
     status, page_bytes = http_get("/oyun/ayet-tamamlama")
     page_str = page_bytes.decode('utf-8', errors='ignore')
-    has_title = "ÂYET TAMAMLAMA OYUNU" in page_str
+    has_title = "ÂYET TAMAMLAMA" in page_str
     has_q = "Boş hücredeki olması gereken kelimeyi yerine koyarak âyeti tamamlayınız" in page_str
     has_typewriter = "typewriteWordRightToLeft" in page_str
     has_countdown = "countdown-number" in page_str

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hıfz Karnem & Analiz // Zakirun Kur'an Oyunları</title>
+    <title>Hıfz Karnem & Analiz // Zakirun Kur'an Merkezi</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -128,10 +128,10 @@
                 <div>
                     <h2 class="text-lg font-black text-white flex items-center gap-2">
                         <span>📌</span>
-                        <span>Tek Kişilik Oyunlardaki Hatalı Cevaplarım</span>
+                        <span>Tek Kişilik Çalışmalardaki Hatalı Cevaplarım</span>
                     </h2>
                     <p class="text-xs text-gray-400 mt-0.5">
-                        Ezber, âyet tamamlama ve kelime oyunlarında yanlış işaretlediğiniz tüm sorular
+                        Ezber, âyet tamamlama ve kelime çalışmalarında yanlış işaretlediğiniz tüm sorular
                     </p>
                 </div>
                 <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 font-mono text-xs font-bold" id="karne-mistakes-badge">0 Hata</span>
@@ -265,7 +265,7 @@
                         <div class="flex items-center justify-between text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[10px]">
-                                    ${m.game_name || 'Oyun'}
+                                    ${(m.game_name || 'Çalışma').replace(/\s*Oyunu/gi, '')}
                                 </span>
                                 <span class="text-gray-400 font-mono text-[11px]">${m.reference || ''}</span>
                             </div>

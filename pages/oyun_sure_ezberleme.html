@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sûre Ezberleme Oyunu // Zakirun Kur'an Oyunları</title>
+    <title>Sûre Ezberleme // Zakirun Kur'an Merkezi</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -150,7 +150,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base lg:text-lg font-black tracking-wide text-white font-orbitron">
-                                SÛRE EZBERLEME OYUNU
+                                SÛRE EZBERLEME
                             </h1>
                             <span class="hidden lg:inline px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
                                 Sûre Bütünlüğü
@@ -519,7 +519,7 @@
             const mistakes = JSON.parse(localStorage.getItem('zakirun_mistakes_log') || '[]');
             const entry = {
                 id: 'mstk-' + Date.now(),
-                game_name: data.game_name || "Sûre Ezberleme Oyunu",
+                game_name: data.game_name || "Sûre Ezberleme",
                 game_id: data.game_id || "sure_ezberleme",
                 surah_id: data.surah_id,
                 sure_name: data.sure_name,
@@ -596,7 +596,7 @@
                 <div class="p-4 rounded-2xl bg-studio-950 border border-white/5 space-y-2 hover:border-white/10 transition">
                     <div class="flex items-center justify-between text-xs">
                         <span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold font-orbitron text-[10px]">
-                            ${m.game_name}
+                            ${(m.game_name || 'Çalışma').replace(/\s*Oyunu/gi, '')}
                         </span>
                         <span class="text-gray-400 text-[11px] font-mono">${m.reference || ''} (${m.date_str || ''})</span>
                     </div>
@@ -1026,7 +1026,7 @@
 
                 mistakeOccurredThisSession = true;
                 recordMistake({
-                    game_name: "Sûre Ezberleme Oyunu",
+                    game_name: "Sûre Ezberleme",
                     game_id: "sure_ezberleme",
                     surah_id: r.surah_id,
                     sure_name: r.sure_name,
@@ -1180,7 +1180,7 @@
                         <h3 class="text-base sm:text-lg font-black text-white font-orbitron">
                             HATALI CEVAPLARIM & TEKRAR HAVUZU
                         </h3>
-                        <p class="text-[11px] text-gray-400">Tek Kişilik Oyunlarda Takıldığınız Âyetler</p>
+                        <p class="text-[11px] text-gray-400">Tek Kişilik Çalışmalarda Takıldığınız Âyetler</p>
                     </div>
                 </div>
                 <button onclick="closeMistakesModal()" class="p-2 rounded-xl bg-studio-800 text-gray-400 hover:text-white transition">

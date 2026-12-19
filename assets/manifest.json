@@ -1,7 +1,7 @@
 {
   "name": "Zakirun Hâfızlık Yarışmaları",
   "short_name": "Zakirun",
-  "description": "Mobil oyun formatında, maksimum 100 motivasyon puanlı, aralıklı tekrarlı ve canlı turnuvalı Kur'an-ı Kerim hâfızlık yarışması.",
+  "description": "Maksimum 100 motivasyon puanlı, aralıklı tekrarlı ve canlı turnuvalı Kur'an-ı Kerim hâfızlık yarışması.",
   "start_url": "/kuran_tv_bilgi_yarismasi.html",
   "display": "standalone",
   "orientation": "any",
@@ -15,6 +15,6 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["education", "games"],
+  "categories": ["education"],
   "lang": "tr"
 }

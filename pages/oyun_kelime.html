@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kur'an Kelime Oyunu // Zakirun Kur'an Oyunları</title>
+    <title>Kur'an Kelime Çalışması // Zakirun Kur'an Merkezi</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -308,12 +308,12 @@
                 const entry = {
                     id: 'mstk-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                     player_name: 'Siz (Yarışmacı)',
-                    game_name: data.game_name || "Kur'an Kelime Oyunu",
+                    game_name: data.game_name || "Kur'an Kelime Çalışması",
                     game_id: data.game_id || 'kelime_oyunu',
                     surah_id: data.surah_id || 0,
-                    sure_name: data.sure_name || 'Kelime Oyunu',
+                    sure_name: data.sure_name || 'Kelime Çalışması',
                     ayah_id: data.ayah_id || 0,
-                    reference: data.reference || 'Kelime Oyunu',
+                    reference: data.reference || 'Kelime Çalışması',
                     question_type: data.question_type || 'Kelime Tahmini',
                     target_text: data.target_text || '',
                     selected_wrong_text: data.selected_wrong_text || '',
@@ -560,12 +560,12 @@
                 playWrongSound();
                 if (wordMode !== 'duel') {
                     recordMistake({
-                        game_name: "Kur'an Kelime Oyunu",
+                        game_name: "Kur'an Kelime Çalışması",
                         game_id: "kelime_oyunu",
                         surah_id: currentWordRound.surah_id || 0,
-                        sure_name: currentWordRound.sure_name || currentWordRound.source || "Kelime Oyunu",
+                        sure_name: currentWordRound.sure_name || currentWordRound.source || "Kelime Çalışması",
                         ayah_id: currentWordRound.ayah_id || 0,
-                        reference: currentWordRound.source || `Kelime Oyunu (Tur ${currentWordIndex + 1})`,
+                        reference: currentWordRound.source || `Kelime Çalışması (Tur ${currentWordIndex + 1})`,
                         question_type: "Harf Dizilimi",
                         target_text: targetWord,
                         selected_wrong_text: userWord,
