@@ -242,6 +242,63 @@
         let filledSlots = [];
         let availableTiles = [];
 
+        let duelId = null;
+        let duelBot = null;
+        let duelBotScore = 0;
+        let duelBotTimers = [];
+
+        const FALLBACK_DISTRACTOR_WORDS = [
+            'RAHMET', 'HİDAYET', 'SABIR', 'ŞÜKÜR', 'TAKVA', 'TEVBE', 'HİKMET', 'SELAM'
+        ];
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function clearDuelTimers() {
+            duelBotTimers.forEach(t => clearTimeout(t));
+            duelBotTimers = [];
+        }
+
+        function buildRoundWordPool(round, targetWords) {
+            if (Array.isArray(round.tiles_pool) && round.tiles_pool.length > 0) {
+                return shuffleArray(round.tiles_pool);
+            }
+
+            const usedLower = new Set(targetWords.map(w => w.toLocaleLowerCase('tr-TR')));
+            const distractorCandidates = [];
+
+            (blockRounds || []).forEach(r => {
+                if (r === round) return;
+                const rTargets = Array.isArray(r.targets) ? r.targets : (Array.isArray(r.blanks) ? r.blanks : []);
+                rTargets.forEach(t => {
+                    const w = (t.word || t.target_word || '').trim();
+                    const low = w.toLocaleLowerCase('tr-TR');
+                    if (w && !usedLower.has(low)) {
+                        usedLower.add(low);
+                        distractorCandidates.push(w);
+                    }
+                });
+            });
+
+            FALLBACK_DISTRACTOR_WORDS.forEach(w => {
+                const low = w.toLocaleLowerCase('tr-TR');
+                if (!usedLower.has(low)) {
+                    usedLower.add(low);
+                    distractorCandidates.push(w);
+                }
+            });
+
+            const distractorCount = Math.max(2, Math.min(4, 6 - targetWords.length));
+            const distractors = shuffleArray(distractorCandidates).slice(0, distractorCount);
+            return shuffleArray([...targetWords, ...distractors]);
+        }
+
         // Ses Efektleri
         let sfxEnabled = localStorage.getItem('zakirun_sfx') !== '0';
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -317,11 +374,18 @@
             document.getElementById('sfxIcon').innerText = sfxEnabled ? '🔊' : '🔇';
         }
 
+        let isCheckingWrong = false;
+
         async function initBlocksGame() {
             document.getElementById('sfxIcon').innerText = sfxEnabled ? '🔊' : '🔇';
+            clearDuelTimers();
+            duelId = null;
+            duelBot = null;
+            duelBotScore = 0;
             try {
                 const res = await fetch('/api/gameshow/cloze-blocks/rounds?count=5');
                 const data = await res.json();
+                if (blocksMode !== 'solo') return;
                 blockRounds = data.rounds || [];
                 currentBlockIndex = 0;
                 blocksScore = 0;
@@ -331,8 +395,91 @@
             }
         }
 
+        async function startBlocksDuel() {
+            clearDuelTimers();
+            const ticker = document.getElementById('b-duel-ticker');
+            const botStatus = document.getElementById('b-bot-status');
+            if (botStatus) botStatus.innerText = 'Eşleştiriliyor...';
+            if (ticker) ticker.innerText = '⚡ Rakip eşleştiriliyor ve âyet seviyeleri hazırlanıyor...';
+
+            try {
+                const res = await fetch('/api/gameshow/cloze-blocks/duel/match', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ player_name: 'Siz (Yarışmacı)', rounds_count: 5 })
+                });
+                const data = await res.json();
+                if (blocksMode !== 'duel') return;
+
+                duelId = data.duel_id || null;
+                duelBot = data.player2 || { name: 'Tarık B.', avatar: '👨‍🎓', elo: 1350 };
+                duelBotScore = 0;
+                blockRounds = data.rounds || [];
+                currentBlockIndex = 0;
+                blocksScore = 0;
+
+                document.getElementById('b-bot-name').innerText = duelBot.name || 'Rakip';
+                document.getElementById('b-bot-avatar').innerText = duelBot.avatar || '👨‍🎓';
+                document.getElementById('b-bot-status').innerText = 'İnceliyor...';
+                if (ticker) ticker.innerText = `⚡ ${duelBot.name} ile 1v1 düello başladı! Blokları doğru sırayla yerleştirin.`;
+
+                presentBlocksRound();
+            } catch (e) {
+                console.error('Duel match error:', e);
+                if (ticker) ticker.innerText = '⚠️ Düello başlatılırken hata oluştu.';
+            }
+        }
+
+        async function runDuelBotForRound() {
+            clearDuelTimers();
+            if (blocksMode !== 'duel' || !duelBot || !currentBlockRound) return;
+
+            const roundRef = currentBlockRound;
+            const botStatus = document.getElementById('b-bot-status');
+            const ticker = document.getElementById('b-duel-ticker');
+            if (botStatus) botStatus.innerText = 'İnceliyor...';
+
+            try {
+                const res = await fetch('/api/gameshow/cloze-blocks/duel/simulate-bot-round', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        bot_name: duelBot.name,
+                        round_id: roundRef.id || `round-${currentBlockIndex + 1}`,
+                        target_words: filledSlots.map(s => s.correct),
+                        difficulty: 'medium'
+                    })
+                });
+                const sim = await res.json();
+                if (blocksMode !== 'duel' || currentBlockRound !== roundRef) return;
+
+                const timings = sim.word_timings || [];
+                timings.forEach((wt, idx) => {
+                    const tid = setTimeout(() => {
+                        if (blocksMode !== 'duel' || currentBlockRound !== roundRef) return;
+                        if (idx < timings.length - 1) {
+                            if (botStatus) botStatus.innerText = `${idx + 1} / ${timings.length} kelime yerleştirdi`;
+                            if (ticker) ticker.innerText = `⚔️ ${duelBot.name}, ${idx + 1}. kelimeyi buldu!`;
+                        } else {
+                            duelBotScore = Math.min(100, duelBotScore + (sim.round_score || 20));
+                            if (botStatus) botStatus.innerText = `Turu bitirdi (${duelBotScore} P)`;
+                            if (ticker) ticker.innerText = `🏁 ${duelBot.name} bu seviyeyi ${sim.total_time_seconds || ''} sn'de tamamladı!`;
+                        }
+                    }, wt.solved_at_ms || ((idx + 1) * 3000));
+                    duelBotTimers.push(tid);
+                });
+            } catch (e) {
+                console.error('Duel bot sim error:', e);
+            }
+        }
+
         function setBlocksMode(mode) {
+            if (blocksMode === mode && blockRounds.length > 0) return;
             blocksMode = mode;
+            const player = document.getElementById('quranAudioPlayer');
+            if (player) player.pause();
+            clearDuelTimers();
+
             const btnSolo = document.getElementById('b-btn-mode-solo');
             const btnDuel = document.getElementById('b-btn-mode-duel');
             const duelCard = document.getElementById('b-duel-card');
@@ -341,42 +488,75 @@
                 btnSolo.className = 'py-1 px-3.5 rounded-xl font-black text-xs transition flex items-center gap-1.5 bg-gradient-to-r from-yellow-500 to-amber-600 text-black shadow-md';
                 btnDuel.className = 'py-1 px-3.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 text-gray-400 hover:text-white';
                 duelCard.classList.add('hidden');
+                initBlocksGame();
             } else {
                 btnDuel.className = 'py-1 px-3.5 rounded-xl font-black text-xs transition flex items-center gap-1.5 bg-gradient-to-r from-yellow-500 to-amber-600 text-black shadow-md';
                 btnSolo.className = 'py-1 px-3.5 rounded-xl font-bold text-xs transition flex items-center gap-1.5 text-gray-400 hover:text-white';
                 duelCard.classList.remove('hidden');
+                startBlocksDuel();
             }
         }
 
         function presentBlocksRound() {
             if (!blockRounds || blockRounds.length === 0) return;
+            clearDuelTimers();
             isBlocksCompleted = false;
+            isCheckingWrong = false;
             currentBlockRound = blockRounds[currentBlockIndex];
 
-            document.getElementById('b-verse-ref').innerText = currentBlockRound.reference;
+            const audioBtn = document.getElementById('b-audio-btn');
+            if (audioBtn) audioBtn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+
+            document.getElementById('b-verse-ref').innerText = `📖 ${currentBlockRound.reference || ''}`;
             document.getElementById('b-round-indicator').innerText = `Seviye ${currentBlockIndex + 1} / ${blockRounds.length}`;
             document.getElementById('blocks-hud-score').innerText = `${blocksScore} / 100 Puan`;
             document.getElementById('b-ayah-arabic').innerText = currentBlockRound.full_ayah_arabic || '';
 
             document.getElementById('b-complete-box').classList.add('hidden');
 
-            filledSlots = currentBlockRound.blanks.map(b => ({ id: b.index, word: '', correct: b.target_word }));
-            availableTiles = (currentBlockRound.tiles_pool || []).map((w, idx) => ({ id: idx, word: w, isUsed: false }));
+            const rawTargets = Array.isArray(currentBlockRound.targets)
+                ? currentBlockRound.targets
+                : (Array.isArray(currentBlockRound.blanks) ? currentBlockRound.blanks : []);
+
+            filledSlots = rawTargets.map((b, idx) => {
+                const targetWord = (b.word || b.target_word || '').trim();
+                return {
+                    id: b.order !== undefined ? b.order : (b.index !== undefined ? b.index : idx),
+                    word: '',
+                    correct: targetWord,
+                    badge: b.badge || targetWord.length || 4,
+                    tileId: null,
+                    isWrong: false
+                };
+            });
+
+            const poolWords = buildRoundWordPool(currentBlockRound, filledSlots.map(s => s.correct));
+            availableTiles = poolWords.map((w, idx) => ({ id: idx, word: w, isUsed: false }));
 
             renderClozeSentence();
             renderTilesPool();
+
+            if (blocksMode === 'duel' && duelBot) {
+                runDuelBotForRound();
+            }
         }
 
         function renderClozeSentence() {
             const container = document.getElementById('b-cloze-container');
-            let template = currentBlockRound.sentence_template;
+            let template = currentBlockRound.template || currentBlockRound.sentence_template || '';
 
             filledSlots.forEach((slot, idx) => {
-                const placeholder = `{BLANK_${idx}}`;
-                const content = slot.word 
-                    ? `<span class="verse-blank-slot solved" onclick="unfillSlot(${idx})">${slot.word}</span>`
-                    : `<span class="verse-blank-slot" onclick="unfillSlot(${idx})">[ ... ]</span>`;
-                template = template.replace(placeholder, content);
+                let content;
+                if (slot.word) {
+                    const wrongStyle = slot.isWrong
+                        ? ' style="border-color:#ef4444;background:rgba(239,68,68,0.22);color:#fca5a5;"'
+                        : '';
+                    content = `<span class="verse-blank-slot solved cursor-pointer"${wrongStyle} onclick="unfillSlot(${idx})" title="Geri almak için tıklayın">${slot.word}</span>`;
+                } else {
+                    const dashes = '_'.repeat(Math.min(Math.max(slot.badge || 4, 3), 7));
+                    content = `<span class="verse-blank-slot" onclick="unfillSlot(${idx})">[ ${dashes} ]</span>`;
+                }
+                template = template.replace(`{${idx}}`, content).replace(`{BLANK_${idx}}`, content);
             });
 
             container.innerHTML = template;
@@ -392,7 +572,7 @@
         }
 
         function clickTile(tileId) {
-            if (isBlocksCompleted) return;
+            if (isBlocksCompleted || isCheckingWrong) return;
             const tile = availableTiles.find(t => t.id === tileId);
             if (!tile || tile.isUsed) return;
 
@@ -402,6 +582,7 @@
             tile.isUsed = true;
             emptySlot.word = tile.word;
             emptySlot.tileId = tile.id;
+            emptySlot.isWrong = false;
             playTone(600, 'sine', 0.05, 0.15);
 
             renderClozeSentence();
@@ -410,7 +591,7 @@
         }
 
         function unfillSlot(slotIdx) {
-            if (isBlocksCompleted) return;
+            if (isBlocksCompleted || isCheckingWrong) return;
             const slot = filledSlots[slotIdx];
             if (!slot || !slot.word) return;
 
@@ -419,6 +600,7 @@
 
             slot.word = '';
             slot.tileId = null;
+            slot.isWrong = false;
             playTone(400, 'sine', 0.05, 0.1);
 
             renderClozeSentence();
@@ -427,9 +609,11 @@
 
         function resetBlocksRound() {
             if (isBlocksCompleted) return;
+            isCheckingWrong = false;
             filledSlots.forEach(s => {
                 s.word = '';
                 s.tileId = null;
+                s.isWrong = false;
             });
             availableTiles.forEach(t => t.isUsed = false);
             renderClozeSentence();
@@ -437,25 +621,40 @@
         }
 
         function checkAllSlots() {
-            const allFilled = filledSlots.every(s => s.word);
+            const allFilled = filledSlots.length > 0 && filledSlots.every(s => s.word);
             if (!allFilled) return;
 
-            const isAllCorrect = filledSlots.every(s => s.word.toLowerCase() === s.correct.toLowerCase());
+            const isAllCorrect = filledSlots.every(
+                s => s.word.toLocaleLowerCase('tr-TR') === s.correct.toLocaleLowerCase('tr-TR')
+            );
+            const fullTranslation = currentBlockRound.translation || currentBlockRound.full_translation || '';
+
             if (isAllCorrect) {
                 isBlocksCompleted = true;
                 blocksScore = Math.min(100, blocksScore + 20);
                 document.getElementById('blocks-hud-score').innerText = `${blocksScore} / 100 Puan`;
                 playCorrectSound();
 
-                document.getElementById('b-complete-translation').innerText = `"${currentBlockRound.full_translation}"`;
+                document.getElementById('b-complete-translation').innerText = fullTranslation ? `"${fullTranslation}"` : '';
                 document.getElementById('b-complete-box').classList.remove('hidden');
 
                 const player = document.getElementById('quranAudioPlayer');
+                const btn = document.getElementById('b-audio-btn');
                 if (player && currentBlockRound.audio_url) {
                     player.src = currentBlockRound.audio_url;
-                    player.play().catch(e => console.log('Audio autoplay prevented:', e));
+                    player.onended = () => {
+                        if (btn) btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+                    };
+                    player.play()
+                        .then(() => { if (btn) btn.innerHTML = `<span>⏸</span><span>Durdur</span>`; })
+                        .catch(e => console.log('Audio autoplay prevented:', e));
                 }
             } else {
+                isCheckingWrong = true;
+                filledSlots.forEach(s => {
+                    s.isWrong = s.word.toLocaleLowerCase('tr-TR') !== s.correct.toLocaleLowerCase('tr-TR');
+                });
+                renderClozeSentence();
                 playWrongSound();
                 if (blocksMode !== 'duel' && currentBlockRound) {
                     recordMistake({
@@ -466,14 +665,14 @@
                         ayah_id: currentBlockRound.ayah_id || 0,
                         reference: currentBlockRound.reference || `Âyet Blokları (Tur ${currentBlockIndex + 1})`,
                         question_type: "Âyet Kelime Kulesi",
-                        target_text: currentBlockRound.target_words ? currentBlockRound.target_words.join(' ') : "",
-                        selected_wrong_text: "Yanlış Blok Sıralaması",
-                        full_ayah_text: currentBlockRound.full_translation || ""
+                        target_text: filledSlots.map(s => s.correct).join(' '),
+                        selected_wrong_text: filledSlots.map(s => s.word).join(' '),
+                        full_ayah_text: fullTranslation
                     });
                 }
                 setTimeout(() => {
                     resetBlocksRound();
-                }, 700);
+                }, 750);
             }
         }
 
@@ -489,15 +688,37 @@
             }
         }
 
-        function nextBlocksRound() {
+        async function nextBlocksRound() {
             const player = document.getElementById('quranAudioPlayer');
             if (player) player.pause();
+            clearDuelTimers();
 
             if (currentBlockIndex < blockRounds.length - 1) {
                 currentBlockIndex++;
                 presentBlocksRound();
             } else {
-                alert(`🏁 Tebrikler! Tüm seviyeleri tamamladınız.\nToplam Puanınız: ${blocksScore} / 100 Puan`);
+                if (blocksMode === 'duel' && duelId && duelBot) {
+                    try {
+                        const res = await fetch('/api/gameshow/cloze-blocks/duel/finish', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                duel_id: duelId,
+                                player_name: 'Siz (Yarışmacı)',
+                                bot_name: duelBot.name,
+                                player_score: blocksScore,
+                                bot_score: Math.min(100, duelBotScore),
+                                total_rounds: blockRounds.length
+                            })
+                        });
+                        const data = await res.json();
+                        alert(`🏁 ${data.message || 'Düello Tamamlandı!'}\nSizin Puanınız: ${blocksScore} | ${duelBot.name}: ${Math.min(100, duelBotScore)}`);
+                    } catch (e) {
+                        alert(`🏁 Düello tamamlandı!\nSizin Puanınız: ${blocksScore} / 100 Puan`);
+                    }
+                } else {
+                    alert(`🏁 Tebrikler! Tüm seviyeleri tamamladınız.\nToplam Puanınız: ${blocksScore} / 100 Puan`);
+                }
                 window.location.href = '/';
             }
         }
