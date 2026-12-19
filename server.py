@@ -3559,16 +3559,76 @@ QURANIC_CLOZE_BLOCKS_MASTER = [
     }
 ]
 
+def resolve_cloze_ayah_range(item):
+    import re
+    start_ayah = int(item["ayah_id"])
+    if item.get("end_ayah_id"):
+        end_ayah = int(item["end_ayah_id"])
+    else:
+        m = re.search(r"/\s*(\d+)\s*-\s*(\d+)", item.get("reference", ""))
+        if m:
+            start_ayah = int(m.group(1))
+            end_ayah = int(m.group(2))
+        else:
+            end_ayah = start_ayah
+    if end_ayah < start_ayah:
+        end_ayah = start_ayah
+    return start_ayah, end_ayah
+
+def to_arabic_indic_digits(num: int) -> str:
+    trans_table = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+    return str(num).translate(trans_table)
+
+def fetch_cloze_ayah_range_data(item, conn):
+    c = conn.cursor()
+    surah_id = int(item["surah_id"])
+    start_ayah, end_ayah = resolve_cloze_ayah_range(item)
+
+    c.execute(
+        "SELECT ayah_id, quran_uthmani2 FROM ayahs WHERE surah_id = ? AND ayah_id BETWEEN ? AND ? ORDER BY ayah_id ASC",
+        (surah_id, start_ayah, end_ayah)
+    )
+    rows_a = c.fetchall()
+
+    ayahs_list = []
+    audio_urls = []
+    arabic_parts = []
+    is_multi = len(rows_a) > 1
+    for r in rows_a:
+        aid = int(r[0])
+        txt = (r[1] or "").strip()
+        a_url = get_reciter_audio_url(12, surah_id, aid)
+        ayahs_list.append({
+            "ayah_id": aid,
+            "arabic": txt,
+            "audio_url": a_url
+        })
+        audio_urls.append(a_url)
+        if txt:
+            arabic_parts.append(f"{txt} ﴿{to_arabic_indic_digits(aid)}﴾" if is_multi else txt)
+
+    full_ayah = " ".join(arabic_parts)
+
+    c.execute(
+        "SELECT ayah_id, text FROM translations WHERE surah_id = ? AND ayah_id BETWEEN ? AND ? AND edition_id = 'tr-diyanet-yeni' ORDER BY ayah_id ASC",
+        (surah_id, start_ayah, end_ayah)
+    )
+    rows_t = c.fetchall()
+    trans_parts = []
+    for r in rows_t:
+        t_txt = (r[1] or "").strip()
+        if t_txt and (not trans_parts or trans_parts[-1] != t_txt):
+            trans_parts.append(t_txt)
+    full_trans = " ".join(trans_parts)
+
+    if not audio_urls:
+        audio_urls = [item.get("audio_url") or get_reciter_audio_url(12, surah_id, start_ayah)]
+
+    return full_ayah, full_trans, ayahs_list, audio_urls, end_ayah
+
 def build_cloze_round(item, index, conn):
     import random
-    c = conn.cursor()
-    c.execute("SELECT quran_uthmani2 FROM ayahs WHERE surah_id = ? AND ayah_id = ?", (item["surah_id"], item["ayah_id"]))
-    row_a = c.fetchone()
-    full_ayah = row_a[0] if row_a and row_a[0] else ""
-
-    c.execute("SELECT text FROM translations WHERE surah_id = ? AND ayah_id = ? AND edition_id = 'tr-diyanet-yeni'", (item["surah_id"], item["ayah_id"]))
-    row_t = c.fetchone()
-    trans = row_t[0] if row_t and row_t[0] else ""
+    full_ayah, trans, ayahs_list, audio_urls, end_ayah = fetch_cloze_ayah_range_data(item, conn)
 
     all_letters = []
     for tgt in item["targets"]:
@@ -3589,6 +3649,7 @@ def build_cloze_round(item, index, conn):
         "id": item["id"],
         "surah_id": item["surah_id"],
         "ayah_id": item["ayah_id"],
+        "end_ayah_id": end_ayah,
         "sure_name": item["sure_name"],
         "reference": item["reference"],
         "template": item["template"],
@@ -3596,8 +3657,10 @@ def build_cloze_round(item, index, conn):
         "total_targets": len(item["targets"]),
         "letter_tiles": tiles,
         "full_ayah_arabic": full_ayah,
+        "ayahs_list": ayahs_list,
         "translation": trans,
-        "audio_url": item.get("audio_url") or get_reciter_audio_url(12, item["surah_id"], item["ayah_id"]),
+        "audio_url": audio_urls[0],
+        "audio_urls": audio_urls,
         "max_score": 20
     }
 
@@ -3936,14 +3999,7 @@ class DragDropBotVsBotRequest(BaseModel):
 
 def build_dragdrop_round(item, index, conn):
     import random
-    c = conn.cursor()
-    c.execute("SELECT quran_uthmani2 FROM ayahs WHERE surah_id = ? AND ayah_id = ?", (item["surah_id"], item["ayah_id"]))
-    row_a = c.fetchone()
-    full_ayah = row_a[0] if row_a and row_a[0] else ""
-
-    c.execute("SELECT text FROM translations WHERE surah_id = ? AND ayah_id = ? AND edition_id = 'tr-diyanet-yeni'", (item["surah_id"], item["ayah_id"]))
-    row_t = c.fetchone()
-    trans = row_t[0] if row_t and row_t[0] else ""
+    full_ayah, trans, ayahs_list, audio_urls, end_ayah = fetch_cloze_ayah_range_data(item, conn)
 
     all_letters = []
     enriched_targets = []
@@ -3976,6 +4032,7 @@ def build_dragdrop_round(item, index, conn):
         "id": f"dragdrop-{item['id']}",
         "surah_id": item["surah_id"],
         "ayah_id": item["ayah_id"],
+        "end_ayah_id": end_ayah,
         "sure_name": item["sure_name"],
         "reference": item["reference"],
         "template": item["template"],
@@ -3984,8 +4041,10 @@ def build_dragdrop_round(item, index, conn):
         "total_letters": len(all_letters),
         "letter_pool": shuffled_pool,
         "full_ayah_arabic": full_ayah,
+        "ayahs_list": ayahs_list,
         "translation": trans,
-        "audio_url": item.get("audio_url") or get_reciter_audio_url(12, item["surah_id"], item["ayah_id"]),
+        "audio_url": audio_urls[0],
+        "audio_urls": audio_urls,
         "max_score": 20
     }
 

@@ -497,20 +497,73 @@
             }
         }
 
+        let audioQueue = [];
+        let audioQueueIdx = 0;
+
+        function stopBlocksAudio() {
+            const player = document.getElementById('quranAudioPlayer');
+            const btn = document.getElementById('b-audio-btn');
+            if (player) {
+                player.onended = null;
+                player.pause();
+                player.removeAttribute('src');
+            }
+            audioQueueIdx = 0;
+            if (btn) btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+        }
+
+        function startBlocksAudioQueue(fromStart = true) {
+            const player = document.getElementById('quranAudioPlayer');
+            const btn = document.getElementById('b-audio-btn');
+            if (!player || !audioQueue.length) return;
+            if (fromStart) audioQueueIdx = 0;
+            if (audioQueueIdx >= audioQueue.length) audioQueueIdx = 0;
+
+            player.src = audioQueue[audioQueueIdx];
+            player.onended = () => {
+                if (audioQueueIdx + 1 < audioQueue.length) {
+                    audioQueueIdx++;
+                    player.src = audioQueue[audioQueueIdx];
+                    player.play().catch(() => {});
+                } else {
+                    audioQueueIdx = 0;
+                    if (btn) btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+                }
+            };
+            player.play()
+                .then(() => { if (btn) btn.innerHTML = `<span>⏸</span><span>Durdur</span>`; })
+                .catch(e => console.log('Audio autoplay prevented:', e));
+        }
+
+        function renderArabicAyahs(round) {
+            const el = document.getElementById('b-ayah-arabic');
+            if (!el) return;
+            const list = Array.isArray(round.ayahs_list) ? round.ayahs_list : [];
+            if (list.length > 1) {
+                el.innerHTML = list.map(a =>
+                    `<span>${a.arabic}</span><span class="inline-flex items-center justify-center min-w-[1.6rem] h-6 px-1.5 mx-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 text-amber-300 text-xs font-mono align-middle" style="font-family:'Inter',sans-serif;direction:ltr;">${a.ayah_id}</span>`
+                ).join(' ');
+            } else {
+                el.innerText = round.full_ayah_arabic || '';
+            }
+        }
+
         function presentBlocksRound() {
             if (!blockRounds || blockRounds.length === 0) return;
             clearDuelTimers();
+            stopBlocksAudio();
             isBlocksCompleted = false;
             isCheckingWrong = false;
             currentBlockRound = blockRounds[currentBlockIndex];
 
-            const audioBtn = document.getElementById('b-audio-btn');
-            if (audioBtn) audioBtn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+            audioQueue = (Array.isArray(currentBlockRound.audio_urls) && currentBlockRound.audio_urls.length > 0)
+                ? currentBlockRound.audio_urls
+                : (currentBlockRound.audio_url ? [currentBlockRound.audio_url] : []);
 
             document.getElementById('b-verse-ref').innerText = `📖 ${currentBlockRound.reference || ''}`;
             document.getElementById('b-round-indicator').innerText = `Seviye ${currentBlockIndex + 1} / ${blockRounds.length}`;
             document.getElementById('blocks-hud-score').innerText = `${blocksScore} / 100 Puan`;
-            document.getElementById('b-ayah-arabic').innerText = currentBlockRound.full_ayah_arabic || '';
+            renderArabicAyahs(currentBlockRound);
 
             document.getElementById('b-complete-box').classList.add('hidden');
 
@@ -638,17 +691,7 @@
                 document.getElementById('b-complete-translation').innerText = fullTranslation ? `"${fullTranslation}"` : '';
                 document.getElementById('b-complete-box').classList.remove('hidden');
 
-                const player = document.getElementById('quranAudioPlayer');
-                const btn = document.getElementById('b-audio-btn');
-                if (player && currentBlockRound.audio_url) {
-                    player.src = currentBlockRound.audio_url;
-                    player.onended = () => {
-                        if (btn) btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
-                    };
-                    player.play()
-                        .then(() => { if (btn) btn.innerHTML = `<span>⏸</span><span>Durdur</span>`; })
-                        .catch(e => console.log('Audio autoplay prevented:', e));
-                }
+                startBlocksAudioQueue(true);
             } else {
                 isCheckingWrong = true;
                 filledSlots.forEach(s => {
@@ -679,18 +722,23 @@
         function playBlocksAudio() {
             const player = document.getElementById('quranAudioPlayer');
             const btn = document.getElementById('b-audio-btn');
-            if (!player || !player.src) return;
+            if (!player || !audioQueue.length) return;
             if (player.paused) {
-                player.play().then(() => btn.innerHTML = `<span>⏸</span><span>Durdur</span>`);
+                if (!player.src || player.ended) {
+                    startBlocksAudioQueue(true);
+                } else {
+                    player.play()
+                        .then(() => { if (btn) btn.innerHTML = `<span>⏸</span><span>Durdur</span>`; })
+                        .catch(() => {});
+                }
             } else {
                 player.pause();
-                btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
+                if (btn) btn.innerHTML = `<span>🎧</span><span>Âyet Tilâveti (Husary)</span>`;
             }
         }
 
         async function nextBlocksRound() {
-            const player = document.getElementById('quranAudioPlayer');
-            if (player) player.pause();
+            stopBlocksAudio();
             clearDuelTimers();
 
             if (currentBlockIndex < blockRounds.length - 1) {
