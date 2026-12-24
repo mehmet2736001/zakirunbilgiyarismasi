@@ -697,6 +697,22 @@ def get_supabase_client_script():
         return FileResponse(js_path, media_type="application/javascript")
     raise HTTPException(status_code=404, detail="supabase_client.js bulunamadı")
 
+@app.get("/zakirun_theme.js")
+def get_zakirun_theme_js():
+    """Zakirun tema ve aydınlık/karanlık senkronizasyon betiğini sunar."""
+    js_path = get_asset_path("zakirun_theme.js")
+    if os.path.exists(js_path):
+        return FileResponse(js_path, media_type="application/javascript")
+    raise HTTPException(status_code=404, detail="zakirun_theme.js bulunamadı")
+
+@app.get("/zakirun_theme.css")
+def get_zakirun_theme_css():
+    """Zakirun aydınlık/karanlık ve ortak navigasyon stil dosyasını sunar."""
+    css_path = get_asset_path("zakirun_theme.css")
+    if os.path.exists(css_path):
+        return FileResponse(css_path, media_type="text/css")
+    raise HTTPException(status_code=404, detail="zakirun_theme.css bulunamadı")
+
 
 
 # =====================================================================
