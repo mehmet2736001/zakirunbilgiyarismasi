@@ -1,39 +1,72 @@
 /* ============================================================================
- * ZAKIRUN UNIFIED THEME ENGINE (Dark: Kozmik Leyl & Light: Nûr)
- * Synchronizes zakirun.com (zakirun2) themes, accents, and 4-tab vision bar
- * across all ogren.zakirun.com pages without breaking dark-mode design.
+ * ZAKIRUN UNIFIED DESIGN & THEME ENGINE (Dark: Kozmik Leyl & Light: Nûr)
+ * Exact visual palette match with zakirun.com (zakirun2):
+ *   - Dark Canvas:  #05070f + 48px celestial dot grid
+ *   - Light Canvas: #f8fafc + 32px architectural dot grid
+ *   - Cards (Dark): rgba(13, 19, 34, 0.78) + hairline rgba(255,255,255,0.08)
+ *   - Cards (Light): rgba(255, 255, 255, 0.95) + hairline rgba(15,23,42,0.10)
+ *   - Accents: emerald (#10b981 / #34f5a8), cyan (#06b6d4), amber (#f59e0b)
  * ============================================================================ */
 
-:root {
-  --zk-accent: #10b981;
-  --zk-accent-2: #22d3ee;
-  --zk-accent-soft: rgba(16, 185, 129, 0.14);
-  --zk-accent-border: rgba(16, 185, 129, 0.35);
-  --zk-accent-glow: rgba(16, 185, 129, 0.35);
-}
-
+:root,
 html[data-accent="emerald"] {
   --zk-accent: #10b981;
   --zk-accent-2: #22d3ee;
-  --zk-accent-soft: rgba(16, 185, 129, 0.14);
-  --zk-accent-border: rgba(16, 185, 129, 0.35);
-  --zk-accent-glow: rgba(16, 185, 129, 0.35);
+  --zk-accent-bright: #34d399;
+  --zk-accent-text-dark: #34d399;
+  --zk-accent-text-light: #047857;
+  --zk-accent-soft: rgba(16, 185, 129, 0.12);
+  --zk-accent-soft-strong: rgba(16, 185, 129, 0.2);
+  --zk-accent-border: rgba(16, 185, 129, 0.32);
+  --zk-accent-border-strong: rgba(52, 211, 153, 0.65);
+  --zk-accent-glow: rgba(16, 185, 129, 0.28);
+  --zk-btn-grad: linear-gradient(135deg, #34f5a8 0%, #22d3ee 100%);
+  --zk-btn-grad-hover: linear-gradient(135deg, #5ef8ba 0%, #38e0f5 100%);
+  --zk-btn-text: #04141a;
+  --zk-heading-grad: linear-gradient(90deg, #34f5a8 0%, #22d3ee 100%);
+  --zk-tile-grad: linear-gradient(180deg, #0d9488 0%, #0f766e 60%, #115e59 100%);
+  --zk-tile-bottom: #042f2e;
+  --zk-tile-glow: rgba(45, 212, 191, 0.38);
 }
 
 html[data-accent="cyan"] {
   --zk-accent: #06b6d4;
   --zk-accent-2: #38bdf8;
-  --zk-accent-soft: rgba(6, 182, 212, 0.14);
-  --zk-accent-border: rgba(6, 182, 212, 0.35);
-  --zk-accent-glow: rgba(6, 182, 212, 0.35);
+  --zk-accent-bright: #22d3ee;
+  --zk-accent-text-dark: #22d3ee;
+  --zk-accent-text-light: #0e7490;
+  --zk-accent-soft: rgba(6, 182, 212, 0.12);
+  --zk-accent-soft-strong: rgba(6, 182, 212, 0.22);
+  --zk-accent-border: rgba(6, 182, 212, 0.34);
+  --zk-accent-border-strong: rgba(34, 211, 238, 0.65);
+  --zk-accent-glow: rgba(6, 182, 212, 0.3);
+  --zk-btn-grad: linear-gradient(135deg, #22d3ee 0%, #38bdf8 100%);
+  --zk-btn-grad-hover: linear-gradient(135deg, #67e8f9 0%, #7dd3fc 100%);
+  --zk-btn-text: #04141a;
+  --zk-heading-grad: linear-gradient(90deg, #22d3ee 0%, #38bdf8 100%);
+  --zk-tile-grad: linear-gradient(180deg, #0891b2 0%, #0e7490 60%, #155e75 100%);
+  --zk-tile-bottom: #083344;
+  --zk-tile-glow: rgba(34, 211, 238, 0.38);
 }
 
 html[data-accent="amber"] {
   --zk-accent: #f59e0b;
   --zk-accent-2: #fbbf24;
-  --zk-accent-soft: rgba(245, 158, 11, 0.15);
-  --zk-accent-border: rgba(245, 158, 11, 0.38);
-  --zk-accent-glow: rgba(245, 158, 11, 0.35);
+  --zk-accent-bright: #fbbf24;
+  --zk-accent-text-dark: #fbbf24;
+  --zk-accent-text-light: #b45309;
+  --zk-accent-soft: rgba(245, 158, 11, 0.12);
+  --zk-accent-soft-strong: rgba(245, 158, 11, 0.22);
+  --zk-accent-border: rgba(245, 158, 11, 0.35);
+  --zk-accent-border-strong: rgba(251, 191, 36, 0.68);
+  --zk-accent-glow: rgba(245, 158, 11, 0.28);
+  --zk-btn-grad: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  --zk-btn-grad-hover: linear-gradient(135deg, #fcd34d 0%, #fbbf24 100%);
+  --zk-btn-text: #090d16;
+  --zk-heading-grad: linear-gradient(90deg, #fbbf24 0%, #fde68a 50%, #f59e0b 100%);
+  --zk-tile-grad: linear-gradient(180deg, #d97706 0%, #b45309 60%, #92400e 100%);
+  --zk-tile-bottom: #451a03;
+  --zk-tile-glow: rgba(245, 158, 11, 0.38);
 }
 
 html,
@@ -41,9 +74,140 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Harmonize dark cosmic canvas gently with zakirun.com (#04060f) */
+/* ============================================================================
+ * DARK MODE (KOZMİK LEYL) — EXACT MATCH WITH ZAKIRUN.COM (#05070f)
+ * ============================================================================ */
+html.dark,
 html[data-theme="dark"] {
   color-scheme: dark;
+}
+
+html.dark body,
+html[data-theme="dark"] body {
+  background-color: #05070f !important;
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0) !important;
+  background-size: 48px 48px !important;
+  color: #f1f5f9 !important;
+}
+
+/* Dark Header: Exact match with zakirun2 Navbar.tsx */
+html.dark header,
+html[data-theme="dark"] header {
+  background: rgba(5, 7, 15, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+}
+
+/* Dark Elevated Cards: Exact match with zakirun2 DailyVerseCard (#0c1222) */
+html.dark .game-card,
+html[data-theme="dark"] .game-card,
+html.dark [class*="bg-studio-900"],
+html[data-theme="dark"] [class*="bg-studio-900"],
+html.dark [class*="bg-studio-950"],
+html[data-theme="dark"] [class*="bg-studio-950"],
+html.dark [class*="from-studio-900"],
+html[data-theme="dark"] [class*="from-studio-900"],
+html.dark [class*="from-studio-950"],
+html[data-theme="dark"] [class*="from-studio-950"] {
+  background: rgba(13, 19, 34, 0.78) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark [class*="bg-studio-800"],
+html[data-theme="dark"] [class*="bg-studio-800"] {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .game-card:hover,
+html[data-theme="dark"] .game-card:hover {
+  border-color: var(--zk-accent-border) !important;
+  box-shadow: 0 20px 40px -15px var(--zk-accent-glow), 0 0 0 1px var(--zk-accent-border) !important;
+}
+
+/* Harmonize Primary Amber Highlights & Badges -> Synced Zakirun Accent */
+html.dark [class*="bg-amber-500/10"],
+html.dark [class*="bg-amber-500/15"],
+html.dark [class*="bg-amber-500/20"],
+html.dark [class*="from-amber-500/20"] {
+  background: var(--zk-accent-soft) !important;
+  background-image: none !important;
+}
+
+html.dark [class*="border-amber-500"],
+html.dark [class*="border-amber-400"] {
+  border-color: var(--zk-accent-border) !important;
+}
+
+html.dark [class*="hover:border-amber-"]:hover {
+  border-color: var(--zk-accent-border-strong) !important;
+}
+
+html.dark .text-amber-300,
+html.dark .text-amber-400 {
+  color: var(--zk-accent-text-dark) !important;
+}
+
+/* Crisp Luminous White Arabic Mushaf Text in Dark Mode (like DailyVerseCard) */
+html.dark .quran-font,
+html.dark .arabic-text,
+html.dark .text-amber-200 {
+  color: #f8fafc !important;
+}
+
+/* Gradient Highlighted Heading Spans (Hıfzını Pekiştir!, Adım Adım Öğrenelim!) */
+span[class*="bg-clip-text"][class*="from-amber-"] {
+  background-image: var(--zk-heading-grad) !important;
+}
+
+/* Primary Action CTA Buttons (Giriş Yap, Ders 1 ile Başla, Sonraki Seviye, Active Mode Pill) */
+a[class*="from-amber-400"],
+a[class*="from-amber-500"],
+button[class*="from-amber-400"],
+button[class*="from-amber-500"],
+button[class*="from-yellow-500"],
+button.bg-amber-500 {
+  background: var(--zk-btn-grad) !important;
+  color: var(--zk-btn-text) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 18px -4px var(--zk-accent-glow) !important;
+}
+
+a[class*="from-amber-400"]:hover,
+a[class*="from-amber-500"]:hover,
+button[class*="from-amber-400"]:hover,
+button[class*="from-amber-500"]:hover,
+button[class*="from-yellow-500"]:hover,
+button.bg-amber-500:hover {
+  background: var(--zk-btn-grad-hover) !important;
+}
+
+/* Tactile 3D Word Blocks (.cloze-tile-3d) Harmonized with Synced Accent */
+.cloze-tile-3d {
+  background: var(--zk-tile-grad) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+  border-bottom: 4px solid var(--zk-tile-bottom) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+.cloze-tile-3d:hover:not(.used) {
+  box-shadow: 0 6px 16px var(--zk-tile-glow) !important;
+}
+
+/* Cloze Blank Slots Harmonized with Synced Accent */
+html.dark .verse-blank-slot {
+  background: var(--zk-accent-soft) !important;
+  border-color: var(--zk-accent-border-strong) !important;
+  color: var(--zk-accent-bright) !important;
+}
+
+html.dark .verse-blank-slot.solved {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: #10b981 !important;
+  color: #6ee7b7 !important;
 }
 
 /* ============================================================================
@@ -56,8 +220,8 @@ html[data-theme="dark"] {
   width: 34px;
   height: 34px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
   color: #fbbf24;
   cursor: pointer;
   flex-shrink: 0;
@@ -65,7 +229,7 @@ html[data-theme="dark"] {
 }
 
 .zk-theme-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.1);
   border-color: rgba(251, 191, 36, 0.45);
   box-shadow: 0 0 14px rgba(245, 158, 11, 0.22);
   transform: scale(1.04);
@@ -103,8 +267,8 @@ html[data-theme="light"] .zk-theme-toggle-btn:hover {
   gap: 4px;
   padding: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   overflow-x: auto;
@@ -121,7 +285,7 @@ html[data-theme="light"] .zk-theme-toggle-btn:hover {
 html.light .zk-tabs,
 html[data-theme="light"] .zk-tabs {
   background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.09);
+  border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .zk-tab {
@@ -133,7 +297,7 @@ html[data-theme="light"] .zk-tabs {
   height: 40px;
   border-radius: 999px;
   background: transparent;
-  color: #94a3b8;
+  color: #8b9bb8;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -143,30 +307,25 @@ html[data-theme="light"] .zk-tabs {
 
 .zk-tab:hover {
   color: #f1f5f9;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 html.light .zk-tab,
 html[data-theme="light"] .zk-tab {
-  color: #475569;
+  color: #64748b;
 }
 
 html.light .zk-tab:hover,
 html[data-theme="light"] .zk-tab:hover {
   color: #0f172a;
-  background: rgba(15, 23, 42, 0.06);
+  background: rgba(15, 23, 42, 0.05);
 }
 
 .zk-tab.on {
-  color: #04141a !important;
-  background: linear-gradient(135deg, #34f5a8, #22d3ee) !important;
-  box-shadow: 0 2px 14px -2px rgba(34, 211, 238, 0.35), 0 1px 4px -1px rgba(52, 245, 168, 0.25) !important;
+  color: var(--zk-btn-text) !important;
+  background: var(--zk-btn-grad) !important;
+  box-shadow: 0 2px 14px -2px var(--zk-accent-glow) !important;
   font-weight: 700;
-}
-
-html[data-accent="amber"] .zk-tab.on {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b) !important;
-  box-shadow: 0 2px 14px -2px rgba(245, 158, 11, 0.4) !important;
 }
 
 .zk-tab svg {
@@ -217,7 +376,7 @@ html[data-accent="amber"] .zk-tab.on {
 }
 
 /* ============================================================================
- * LIGHT / NÛR THEME OVERRIDES (Matches zakirun.com #f8fafc Nûr Aesthetic)
+ * LIGHT / NÛR MODE — EXACT MATCH WITH ZAKIRUN.COM (#f8fafc)
  * ============================================================================ */
 html.light,
 html[data-theme="light"] {
@@ -226,26 +385,20 @@ html[data-theme="light"] {
 
 html.light body,
 html[data-theme="light"] body {
-  background: radial-gradient(circle at 50% 0%, #eefaf5 0%, #f8fafc 45%, #f1f5f9 100%) !important;
+  background-color: #f8fafc !important;
+  background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.03) 1px, transparent 0) !important;
+  background-size: 32px 32px !important;
   color: #0f172a !important;
-}
-
-html.light[data-accent="cyan"] body {
-  background: radial-gradient(circle at 50% 0%, #ecfeff 0%, #f8fafc 45%, #f1f5f9 100%) !important;
-}
-
-html.light[data-accent="amber"] body {
-  background: radial-gradient(circle at 50% 0%, #fffbeb 0%, #f8fafc 45%, #f1f5f9 100%) !important;
 }
 
 /* Sticky Headers */
 html.light header {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border-color: rgba(15, 23, 42, 0.08) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(226, 232, 240, 0.85) !important;
   box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
 }
 
-/* Elevated Surfaces & Studio Dark Containers -> Crisp White Cards */
+/* Elevated Surfaces -> Crisp White Cards */
 html.light .game-card,
 html.light [class*="bg-studio-950"],
 html.light [class*="bg-studio-900"],
@@ -256,24 +409,37 @@ html.light [class*="bg-slate-900"],
 html.light [class*="bg-slate-950"],
 html.light [class*="bg-gray-900"],
 html.light [class*="bg-black/"] {
-  background: rgba(255, 255, 255, 0.94) !important;
+  background: rgba(255, 255, 255, 0.95) !important;
   background-image: none !important;
-  border-color: rgba(15, 23, 42, 0.1) !important;
-  box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+  box-shadow: 0 6px 24px -8px rgba(15, 23, 42, 0.07) !important;
 }
 
 html.light .game-card:hover {
   border-color: var(--zk-accent-border) !important;
-  box-shadow: 0 16px 32px -12px rgba(15, 23, 42, 0.14), 0 0 0 1px var(--zk-accent-border) !important;
+  box-shadow: 0 16px 32px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px var(--zk-accent-border) !important;
 }
 
-/* Neutral Borders on Light Surface */
+/* Harmonized Accent Badges in Light Mode */
+html.light [class*="bg-amber-500/10"],
+html.light [class*="bg-amber-500/15"],
+html.light [class*="bg-amber-500/20"],
+html.light [class*="from-amber-500/20"] {
+  background: var(--zk-accent-soft) !important;
+  background-image: none !important;
+}
+
+html.light [class*="border-amber-500"],
+html.light [class*="border-amber-400"] {
+  border-color: var(--zk-accent-border) !important;
+}
+
 html.light [class*="border-white/"],
 html.light [class*="border-gray-800"],
 html.light [class*="border-gray-700"],
 html.light [class*="border-slate-800"],
 html.light [class*="border-slate-700"] {
-  border-color: rgba(15, 23, 42, 0.12) !important;
+  border-color: rgba(15, 23, 42, 0.11) !important;
 }
 
 /* Core Typography Readability */
@@ -315,7 +481,7 @@ html.light .text-yellow-200 {
 /* Colored Accent Labels -> High-Contrast Jewel Tones in Light Mode */
 html.light .text-amber-300,
 html.light .text-amber-400 {
-  color: #b45309 !important;
+  color: var(--zk-accent-text-light) !important;
 }
 
 html.light .text-emerald-300,
@@ -346,13 +512,10 @@ html.light .text-rose-400 {
   color: #be123c !important;
 }
 
-/* Preserve crisp dark text on gold/amber gradient CTA buttons */
 html.light .text-black {
-  color: #090d16 !important;
+  color: #04141a !important;
 }
 
-/* Preserve crisp white text inside solid/colored action buttons & 3D purple tiles */
-html.light .cloze-tile-3d,
 html.light .bg-emerald-600,
 html.light .bg-emerald-500,
 html.light .bg-indigo-600,
@@ -366,9 +529,9 @@ html.light .bg-cyan-600 {
 
 /* Cloze Word Slots in Light Mode */
 html.light .verse-blank-slot {
-  background: rgba(245, 158, 11, 0.12) !important;
-  border-color: rgba(217, 119, 6, 0.75) !important;
-  color: #92400e !important;
+  background: var(--zk-accent-soft) !important;
+  border-color: var(--zk-accent-border-strong) !important;
+  color: var(--zk-accent-text-light) !important;
 }
 
 html.light .verse-blank-slot.solved {
