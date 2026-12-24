@@ -71,19 +71,25 @@
 
     <!-- ULTRA SADE TOP BAR (Sadece Logo + ELO + Ses) -->
     <header class="border-b border-white/5 bg-studio-950/70 backdrop-blur-md sticky top-0 z-50 px-6 py-4">
-        <div class="max-w-6xl mx-auto flex items-center justify-between">
-            <a href="/" class="flex items-center space-x-3 group">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 flex items-center justify-center font-black text-black text-xl shadow-lg shadow-amber-500/20 group-hover:scale-105 transition">
-                    Z
-                </div>
-                <div>
-                    <div class="text-[10px] font-semibold tracking-wider text-amber-400 uppercase font-mono">ZAKİRUN // KUR'AN MERKEZİ</div>
-                    <div class="text-base font-black tracking-tight text-white flex items-center gap-2">
-                        <span>HÂFIZLIK MERKEZİ</span>
-                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <a id="zakirun-main-return-link" href="https://zakirun.com" class="px-3 py-1.5 rounded-xl bg-studio-900 border border-gray-700 hover:border-amber-500 text-gray-300 hover:text-white transition flex items-center gap-1.5 text-xs font-bold shrink-0" title="Zakirun.com Kur'an Okuma Ekranına Dön">
+                    <span>←</span>
+                    <span class="hidden sm:inline">Zakirun.com</span>
+                </a>
+                <a href="/" class="flex items-center space-x-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 flex items-center justify-center font-black text-black text-xl shadow-lg shadow-amber-500/20 group-hover:scale-105 transition">
+                        Z
                     </div>
-                </div>
-            </a>
+                    <div>
+                        <div class="text-[10px] font-semibold tracking-wider text-amber-400 uppercase font-mono">ZAKİRUN // KUR'AN MERKEZİ</div>
+                        <div class="text-base font-black tracking-tight text-white flex items-center gap-2">
+                            <span>HÂFIZLIK MERKEZİ</span>
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        </div>
+                    </div>
+                </a>
+            </div>
 
             <!-- Sağ Minimal Kontroller -->
             <div class="flex items-center space-x-2 sm:space-x-3 text-xs">
@@ -747,8 +753,28 @@
             }
         });
 
-        // Sayfa açıldığında rozeti ve giriş durumunu güncelle
+        // Sayfa açıldığında rozeti, giriş durumunu ve ana site dönüş bağlantısını güncelle
         document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const ALLOWED_RETURN_HOSTS = new Set([
+                    'zakirun.com',
+                    'www.zakirun.com',
+                    'zakirun2.asliortabakan40.workers.dev'
+                ]);
+                const ref = document.referrer;
+                if (ref) {
+                    const parsed = new URL(ref);
+                    if (parsed.protocol === 'https:' && ALLOWED_RETURN_HOSTS.has(parsed.hostname.toLowerCase())) {
+                        sessionStorage.setItem('zakirun_return_url', parsed.origin + '/');
+                    }
+                }
+                const savedReturn = sessionStorage.getItem('zakirun_return_url');
+                const returnEl = document.getElementById('zakirun-main-return-link');
+                if (returnEl && savedReturn) {
+                    returnEl.href = savedReturn;
+                }
+            } catch (e) {}
+
             updateMistakesBadge();
             checkNavAuth();
 
