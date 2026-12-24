@@ -521,12 +521,18 @@
         // Kullanıcı ELO skorunu çek
         async function fetchUserElo() {
             try {
-                const res = await fetch('/api/gameshow/elo/Siz%20(Yar%C4%B1%C5%9Fmac%C4%B1)');
+                const playerName = window.ZakirunTheme ? window.ZakirunTheme.getActivePlayerName() : 'Siz (Yarışmacı)';
+                const res = await fetch('/api/gameshow/elo/' + encodeURIComponent(playerName));
                 if (res.ok) {
                     const data = await res.json();
-                    if (data && data.elo) {
+                    const eloVal = data && (data.elo_rating || data.elo);
+                    if (eloVal) {
                         const el = document.getElementById('header-elo');
-                        if (el) el.innerText = data.elo;
+                        if (el) el.innerText = eloVal;
+                    }
+                    if (data && data.hifz_tier) {
+                        const tierEl = document.getElementById('header-tier-label');
+                        if (tierEl) tierEl.innerText = '• ' + String(data.hifz_tier).split(' ')[0];
                     }
                 }
             } catch (e) {
@@ -599,7 +605,8 @@
                 // 1. Önce yerel hafızadan
                 const local = JSON.parse(localStorage.getItem('zakirun_mistakes_log') || '[]');
                 // 2. Sunucudan son listeyi al
-                const res = await fetch('/api/gameshow/mistakes/list?player_name=Siz%20(Yar%C4%B1%C5%9Fmac%C4%B1)&limit=100');
+                const playerName = window.ZakirunTheme ? window.ZakirunTheme.getActivePlayerName() : 'Siz (Yarışmacı)';
+                const res = await fetch('/api/gameshow/mistakes/list?player_name=' + encodeURIComponent(playerName) + '&limit=100');
                 if (res.ok) {
                     const data = await res.json();
                     const srvMistakes = data.mistakes || [];
@@ -771,13 +778,13 @@
 
         async function logoutNavUser() {
             if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
-                if (window.ZakirunSupabase) {
-                    try { await ZakirunSupabase.signOut(); } catch(e) {}
-                }
                 localStorage.removeItem('zakirun_user');
                 checkNavAuth();
                 const dd = document.getElementById('user-nav-dropdown');
                 if (dd) dd.classList.add('hidden');
+                if (window.ZakirunTheme && typeof window.ZakirunTheme.getLogoutUrl === 'function') {
+                    window.location.assign(window.ZakirunTheme.getLogoutUrl());
+                }
             }
         }
 
@@ -789,26 +796,17 @@
             }
         });
 
+        // SSO oturum doğrulaması tamamlandığında üst barı ve ELO'yu canlı güncelle
+        window.addEventListener('zakirun_auth_updated', () => {
+            checkNavAuth();
+            fetchUserElo();
+            updateMistakesBadge();
+        });
+
         // Sayfa açıldığında rozeti ve giriş durumunu güncelle
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
             updateMistakesBadge();
             checkNavAuth();
-
-            if (window.ZakirunSupabase) {
-                try {
-                    const session = await ZakirunSupabase.getSession();
-                    if (session && session.user && !localStorage.getItem('zakirun_user')) {
-                        const userObj = ZakirunSupabase.formatUser(session.user);
-                        await ZakirunSupabase.syncSessionWithServer(userObj);
-                        checkNavAuth();
-                    }
-                    ZakirunSupabase.onAuthStateChange(async (event, userObj) => {
-                        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-                            checkNavAuth();
-                        }
-                    });
-                } catch(e) {}
-            }
         });
     </script>
 

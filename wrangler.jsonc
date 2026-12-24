@@ -15,7 +15,8 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": {
-    "MAIN_SITE_URL": "https://zakirun.com"
+    "MAIN_SITE_URL": "https://zakirun.com",
+    "FIREBASE_PROJECT_ID": "insirah004"
   },
   "observability": {
     "enabled": true,

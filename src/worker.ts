@@ -38,6 +38,7 @@ import {
   handleAuthSyncSession,
   handleClearMistakes,
   handleCompleteLesson,
+  handleFirebaseSso,
   handleGetHifzKarne,
   handleGetPlayerElo,
   handleGetTournamentBracket,
@@ -297,6 +298,9 @@ async function routeApi(request: Request, env: Env, url: URL): Promise<Response>
   // Auth & Account Center
   if (method === "POST" && path === "/api/auth/register") return handleAuthRegister(env, request);
   if (method === "POST" && path === "/api/auth/login") return handleAuthLogin(env, request);
+  if (method === "POST" && path === "/api/auth/firebase-sso") {
+    return handleFirebaseSso(env, request);
+  }
   if (method === "POST" && (path === "/api/auth/sync-session" || path === "/api/auth/google")) {
     return handleAuthSyncSession(env, request);
   }

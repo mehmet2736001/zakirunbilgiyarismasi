@@ -151,15 +151,20 @@
     <script>
         async function loadKarneData() {
             try {
-                const res = await fetch('/api/gameshow/hifz-karne/Siz%20(Yar%C4%B1%C5%9Fmac%C4%B1)');
+                const playerName = window.ZakirunTheme ? window.ZakirunTheme.getActivePlayerName() : 'Siz (Yarışmacı)';
+                const res = await fetch('/api/gameshow/hifz-karne/' + encodeURIComponent(playerName));
                 if (res.ok) {
                     const data = await res.json();
-                    document.getElementById('karne-elo-val').innerText = data.elo || 1350;
-                    document.getElementById('stat-elo').innerText = data.elo || 1350;
-                    document.getElementById('stat-tier').innerText = data.tier || 'Mutavassıt Hâfız';
-                    document.getElementById('stat-matches').innerText = data.total_matches || 12;
-                    document.getElementById('stat-weak-count').innerText = `${(data.weak_ayahs || []).length} Âyet`;
-                    renderWeakAyahs(data.weak_ayahs || []);
+                    const elo = data.elo_rating || data.elo || 1350;
+                    const tier = data.hifz_tier || data.tier || 'Mutavassıt Hâfız';
+                    const matches = data.matches_played !== undefined ? data.matches_played : (data.total_matches || 0);
+                    const weakList = data.weak_ayahs_for_today || data.weak_ayahs || [];
+                    document.getElementById('karne-elo-val').innerText = elo;
+                    document.getElementById('stat-elo').innerText = elo;
+                    document.getElementById('stat-tier').innerText = tier;
+                    document.getElementById('stat-matches').innerText = matches;
+                    document.getElementById('stat-weak-count').innerText = `${weakList.length} Âyet`;
+                    renderWeakAyahs(weakList);
                 } else {
                     renderWeakAyahs(getFallbackWeakAyahs());
                 }
@@ -234,7 +239,8 @@
         async function loadMistakesData() {
             let mistakes = [];
             try {
-                const res = await fetch('/api/gameshow/mistakes/list?player_name=Siz%20(Yar%C4%B1%C5%9Fmac%C4%B1)&limit=50');
+                const playerName = window.ZakirunTheme ? window.ZakirunTheme.getActivePlayerName() : 'Siz (Yarışmacı)';
+                const res = await fetch('/api/gameshow/mistakes/list?player_name=' + encodeURIComponent(playerName) + '&limit=50');
                 if (res.ok) {
                     const data = await res.json();
                     mistakes = data.mistakes || [];
@@ -292,6 +298,11 @@
                 `;
             }).join('');
         }
+
+        window.addEventListener('zakirun_auth_updated', () => {
+            loadKarneData();
+            loadMistakesData();
+        });
 
         loadKarneData();
         loadMistakesData();

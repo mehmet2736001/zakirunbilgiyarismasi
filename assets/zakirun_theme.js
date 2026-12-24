@@ -193,10 +193,119 @@
     return base + '/?' + q;
   }
 
+  function getLoginUrl(mode) {
+    var safeMode = mode === 'register' ? 'register' : 'login';
+    var base = getMainOrigin();
+    var returnTo = window.location.origin + window.location.pathname;
+    return (
+      base +
+      '/?auth=' +
+      encodeURIComponent(safeMode) +
+      '&return_to=' +
+      encodeURIComponent(returnTo) +
+      '&theme=' +
+      encodeURIComponent(state.theme) +
+      '&accent=' +
+      encodeURIComponent(state.accent)
+    );
+  }
+
+  function getLogoutUrl() {
+    var base = getMainOrigin();
+    var returnTo = window.location.origin + '/';
+    return (
+      base +
+      '/?auth=logout&return_to=' +
+      encodeURIComponent(returnTo) +
+      '&theme=' +
+      encodeURIComponent(state.theme) +
+      '&accent=' +
+      encodeURIComponent(state.accent)
+    );
+  }
+
+  function getCurrentUser() {
+    try {
+      var raw = localStorage.getItem('zakirun_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getActivePlayerName() {
+    var u = getCurrentUser();
+    return (u && u.name && String(u.name).trim()) || 'Siz (Yarışmacı)';
+  }
+
+  function dispatchAuthUpdated(user) {
+    try {
+      window.dispatchEvent(new CustomEvent('zakirun_auth_updated', { detail: user || null }));
+    } catch (e) {}
+  }
+
+  function consumeIncomingSsoHash() {
+    try {
+      var rawHash = window.location.hash || '';
+      if (!rawHash || rawHash.length < 2) return;
+      var hashStr = rawHash.charAt(0) === '#' ? rawHash.slice(1) : rawHash;
+      var hashParams = new URLSearchParams(hashStr);
+      var hasSso =
+        hashParams.has('zakirun_sso') ||
+        hashParams.has('zakirun_sso_logout') ||
+        hashParams.has('zakirun_sso_guest');
+      if (!hasSso) return;
+
+      var ssoToken = hashParams.get('zakirun_sso');
+      var isLogout = hashParams.get('zakirun_sso_logout') === '1';
+      var isGuest = hashParams.get('zakirun_sso_guest') === '1';
+
+      // Immediately strip sensitive SSO token from URL hash
+      hashParams.delete('zakirun_sso');
+      hashParams.delete('zakirun_sso_logout');
+      hashParams.delete('zakirun_sso_guest');
+      var remainingHash = hashParams.toString();
+      var cleanUrl =
+        window.location.pathname +
+        window.location.search +
+        (remainingHash ? '#' + remainingHash : '');
+      window.history.replaceState({}, '', cleanUrl);
+
+      if (isLogout || isGuest) {
+        localStorage.removeItem('zakirun_user');
+        dispatchAuthUpdated(null);
+        return;
+      }
+
+      if (ssoToken) {
+        fetch('/api/auth/firebase-sso', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: ssoToken })
+        })
+          .then(function (res) {
+            return res.ok ? res.json() : null;
+          })
+          .then(function (data) {
+            if (data && data.success && data.user) {
+              try {
+                localStorage.setItem('zakirun_user', JSON.stringify(data.user));
+              } catch (e) {}
+              dispatchAuthUpdated(data.user);
+            }
+          })
+          .catch(function () {});
+      }
+    } catch (e) {}
+  }
+
   function syncMainSiteLinks() {
     try {
       var ret = document.getElementById('zakirun-main-return-link');
       if (ret) ret.setAttribute('href', buildMainSiteHref('oku'));
+
+      var loginBtn = document.getElementById('btn-nav-login');
+      if (loginBtn) loginBtn.setAttribute('href', getLoginUrl('login'));
 
       var navLinks = document.querySelectorAll('[data-zakirun-nav]');
       for (var i = 0; i < navLinks.length; i++) {
@@ -280,8 +389,9 @@
     syncToggleButtons();
   }
 
-  // Apply immediately in <head> before paint (zero FOUC)
+  // Apply immediately in <head> before paint (zero FOUC) & consume SSO hash
   applyTheme(state.theme, state.accent, true);
+  consumeIncomingSsoHash();
 
   window.ZakirunTheme = {
     getTheme: function () {
@@ -300,7 +410,11 @@
       applyTheme(state.theme, accent, true);
     },
     getMainOrigin: getMainOrigin,
-    buildMainSiteHref: buildMainSiteHref
+    buildMainSiteHref: buildMainSiteHref,
+    getLoginUrl: getLoginUrl,
+    getLogoutUrl: getLogoutUrl,
+    getCurrentUser: getCurrentUser,
+    getActivePlayerName: getActivePlayerName
   };
 
   document.addEventListener('DOMContentLoaded', function () {

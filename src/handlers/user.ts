@@ -15,6 +15,7 @@ import {
   buildTournamentBracketTree,
 } from "../gameData";
 import { loadAllSurahsMeta, loadLearnLesson, loadLearnSummary, pickRandom } from "../quranData";
+import { verifyFirebaseIdToken } from "../firebaseAuth";
 import { ensureUserTables, isTursoConfigured, queryTurso } from "../turso";
 
 export function jsonResponse(data: unknown, status = 200): Response {
@@ -813,6 +814,85 @@ export async function handleAuthSyncSession(env: Env, req: Request): Promise<Res
   return jsonResponse({
     success: true,
     user: { id: userId, name, email, avatar_url: avatar, provider, hifz_tier: tier, elo },
+  });
+}
+
+export async function handleFirebaseSso(env: Env, req: Request): Promise<Response> {
+  const body = await readJsonBody<{ idToken?: string }>(req);
+  const idToken = typeof body.idToken === "string" ? body.idToken.trim() : "";
+  if (!idToken) {
+    return jsonResponse({ success: false, detail: "Firebase ID token eksik." }, 400);
+  }
+
+  const projectId = env.FIREBASE_PROJECT_ID || "insirah004";
+  const verified = await verifyFirebaseIdToken(idToken, projectId);
+  if (!verified) {
+    return jsonResponse({ success: false, detail: "Geçersiz veya süresi dolmuş oturum belirteci." }, 401);
+  }
+
+  const ts = nowSec();
+  let userId = verified.uid;
+  const name = verified.name;
+  const email = verified.email;
+  const avatar =
+    verified.picture || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name)}`;
+  let elo = 1350;
+  let tier = "Mutavassıt (Orta)";
+
+  if (isTursoConfigured(env)) {
+    await ensureUserTables(env);
+    const existing = await queryTurso<{ id: string; elo_rating: number; hifz_tier: string }>(
+      env,
+      "SELECT id, elo_rating, hifz_tier FROM hafizlik_users WHERE id = ? OR (email != '' AND email = ?)",
+      [userId, email]
+    );
+    if (existing.ok && existing.rows.length > 0) {
+      userId = existing.rows[0].id;
+      elo = Number(existing.rows[0].elo_rating || elo);
+      tier = existing.rows[0].hifz_tier || tier;
+      await queryTurso(
+        env,
+        "UPDATE hafizlik_users SET name = ?, avatar_url = ?, provider = 'firebase', last_login = ? WHERE id = ?",
+        [name, avatar, ts, userId]
+      );
+    } else {
+      await queryTurso(
+        env,
+        "INSERT OR IGNORE INTO hafizlik_users (id, email, name, avatar_url, provider, hifz_tier, elo_rating, created_at, last_login) VALUES (?, ?, ?, ?, 'firebase', ?, ?, ?, ?)",
+        [userId, email, name, avatar, tier, elo, ts, ts]
+      );
+    }
+
+    const eloRow = await queryTurso<{ elo_rating: number; hifz_tier: string }>(
+      env,
+      "SELECT elo_rating, hifz_tier FROM hafizlik_elo WHERE player_name = ?",
+      [name]
+    );
+    if (eloRow.ok && eloRow.rows.length > 0) {
+      elo = Number(eloRow.rows[0].elo_rating || elo);
+      tier = eloRow.rows[0].hifz_tier || tier;
+    } else {
+      await queryTurso(
+        env,
+        "INSERT OR IGNORE INTO hafizlik_elo (player_name, elo_rating, hifz_tier, last_updated) VALUES (?, ?, ?, ?)",
+        [name, elo, tier, ts]
+      );
+    }
+  }
+
+  return jsonResponse({
+    success: true,
+    verified: true,
+    user: {
+      id: userId,
+      uid: verified.uid,
+      name,
+      email,
+      avatar_url: avatar,
+      provider: "firebase",
+      hifz_tier: tier,
+      elo,
+    },
   });
 }
 

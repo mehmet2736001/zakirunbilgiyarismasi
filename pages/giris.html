@@ -291,7 +291,7 @@
                     <div class="flex items-center justify-between text-xs py-2 border-b border-white/5">
                         <div class="flex items-center gap-2">
                             <span>🔵</span>
-                            <span class="text-gray-300">Supabase Bulut Kimlik Motoru</span>
+                            <span class="text-gray-300">Zakirun Tek Giriş (Firebase SSO)</span>
                         </div>
                         <span class="text-emerald-400 font-bold font-mono">Aktif / Bağlı</span>
                     </div>
@@ -801,11 +801,12 @@
         // =============================================================
         async function handleDashboardLogout() {
             if (confirm("Oturumu kapatmak istediğinize emin misiniz?")) {
-                if (window.ZakirunSupabase) {
-                    await ZakirunSupabase.signOut();
-                }
                 localStorage.removeItem('zakirun_user');
                 playTone(440, 'sine', 0.1, 0.15);
+                if (window.ZakirunTheme && typeof window.ZakirunTheme.getLogoutUrl === 'function') {
+                    window.location.assign(window.ZakirunTheme.getLogoutUrl());
+                    return;
+                }
                 renderAuthOrDashboard();
                 showAlert("Oturum kapatıldı.", true);
             }
@@ -864,17 +865,10 @@
 
         async function handleGoogleSignIn() {
             playTone(660, 'sine', 0.12, 0.2);
-            showAlert("Supabase ile Google oturumuna bağlanılıyor...", true);
+            showAlert("Zakirun.com Tek Giriş (SSO) ekranına yönlendiriliyorsunuz...", true);
 
-            try {
-                if (window.ZakirunSupabase) {
-                    await ZakirunSupabase.signInWithGoogle();
-                    return;
-                }
-            } catch(err) {
-                console.warn("Supabase Google Auth:", err);
-                showAlert("Google Bağlantısı: " + (err.message || err));
-                document.getElementById('google-modal').classList.remove('hidden');
+            if (window.ZakirunTheme && typeof window.ZakirunTheme.getLoginUrl === 'function') {
+                window.location.assign(window.ZakirunTheme.getLoginUrl('login'));
                 return;
             }
 
@@ -1053,30 +1047,14 @@
         }
 
         // =============================================================
-        // SAYFA YÜKLENDİĞİNDE OTURUM DİNLENMESİ & BAŞLATMA
+        // SAYFA YÜKLENDİĞİNDE TEK GİRİŞ (SSO) OTURUM KONTROLÜ
         // =============================================================
-        window.addEventListener('DOMContentLoaded', async () => {
+        window.addEventListener('zakirun_auth_updated', () => {
             renderAuthOrDashboard();
+        });
 
-            if (window.ZakirunSupabase) {
-                try {
-                    const session = await ZakirunSupabase.getSession();
-                    if (session && session.user && !localStorage.getItem('zakirun_user')) {
-                        const userObj = ZakirunSupabase.formatUser(session.user);
-                        await ZakirunSupabase.syncSessionWithServer(userObj);
-                        renderAuthOrDashboard();
-                        return;
-                    }
-
-                    ZakirunSupabase.onAuthStateChange(async (event, userObj, session) => {
-                        if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && userObj) {
-                            await completeSuccessfulAuth(userObj, `Hoş geldiniz, ${userObj.name}!`);
-                        }
-                    });
-                } catch(e) {
-                    console.warn("Supabase init auth kontrolü:", e);
-                }
-            }
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAuthOrDashboard();
         });
     </script>
 </body>
