@@ -22,6 +22,14 @@ build/
 dist/
 *.egg-info/
 
+# Node & Cloudflare Workers Build Output
+node_modules/
+public/
+.wrangler/
+.dev.vars
+.dev.vars.*
+*.local
+
 # Sistem ve Editör Dosyaları
 .DS_Store
 Thumbs.db
