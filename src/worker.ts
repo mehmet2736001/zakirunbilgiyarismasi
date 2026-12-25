@@ -64,7 +64,8 @@ import {
 } from "./handlers/user";
 
 const PAGE_ROUTES: Record<string, string> = {
-  "/": "/pages/index.html",
+  "/ezberle": "/pages/index.html",
+  "/hafizlik": "/pages/index.html",
   "/oyun/okunan-kelimeyi-bul": "/pages/oyun_okunan_kelime.html",
   "/okunan-kelime": "/pages/oyun_okunan_kelime.html",
   "/dinle-bul": "/pages/oyun_okunan_kelime.html",
@@ -106,11 +107,28 @@ const ASSET_ALIASES: Record<string, string> = {
   "/logo.png": "/LOGO.png",
 };
 
-async function serveAssetPath(env: Env, origin: string, assetPath: string): Promise<Response> {
+function resolveRootPage(url: URL, request: Request): string {
+  const portalOverride = (url.searchParams.get("portal") || "").toLowerCase();
+  if (portalOverride === "ogren") return "/pages/kuran_ogrenme_portali.html";
+  if (portalOverride === "ezberle") return "/pages/index.html";
+
+  const hostHeader = (request.headers.get("host") || url.hostname || "")
+    .split(":")[0]
+    .toLowerCase();
+  if (hostHeader === "ogren.zakirun.com" || hostHeader.startsWith("ogren.")) {
+    return "/pages/kuran_ogrenme_portali.html";
+  }
+  return "/pages/index.html";
+}
+
+async function serveAssetPath(env: Env, origin: string, assetPath: string, varyHost = false): Promise<Response> {
   const resp = await env.ASSETS.fetch(new Request(`${origin}${assetPath}`));
   if (resp.ok && assetPath.endsWith(".html")) {
     const headers = new Headers(resp.headers);
     headers.set("Content-Type", "text/html; charset=utf-8");
+    if (varyHost) {
+      headers.set("Vary", "Host");
+    }
     return new Response(resp.body, { status: resp.status, headers });
   }
   return resp;
@@ -321,8 +339,11 @@ export default {
         return await routeApi(request, env, url);
       }
 
-      // 2. Clean HTML Page Routes
+      // 2. Clean HTML Page Routes (with Hostname-aware Root Dispatch: ogren vs ezberle)
       const normalizedPath = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+      if (normalizedPath === "/") {
+        return await serveAssetPath(env, url.origin, resolveRootPage(url, request), true);
+      }
       const mappedPage = PAGE_ROUTES[normalizedPath];
       if (mappedPage) {
         return await serveAssetPath(env, url.origin, mappedPage);

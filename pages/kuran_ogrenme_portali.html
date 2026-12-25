@@ -183,82 +183,170 @@
     <link rel="stylesheet" href="/zakirun_theme.css">
     <script src="/zakirun_theme.js"></script>
 </head>
-<body class="p-4 md:p-8 selection:bg-amber-500 selection:text-black">
+<body class="selection:bg-amber-500 selection:text-black flex flex-col min-h-screen">
 
     <!-- Gizli Ses Oynatıcı -->
     <audio id="diyanetAudioPlayer" preload="auto"></audio>
 
-    <!-- ÜST NAVİGASYON ÇUBUĞU -->
-    <header class="max-w-7xl mx-auto mb-6">
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-3xl bg-studio-900/80 backdrop-blur-xl border border-white/10 shadow-2xl">
-            <!-- Sol Logo ve Başlık -->
-            <div class="flex items-center gap-3.5">
-                <a href="/" class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 hover:scale-105 hover:bg-amber-500/25 transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                </a>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">DİYANET İŞLERİ BAŞKANLIĞI</span>
-                        <span class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">87 DERS & OTANTİK SES</span>
-                    </div>
-                    <h1 class="text-lg md:text-xl font-black text-white tracking-tight flex items-center gap-2 mt-0.5">
-                        <span>Kur'an Öğrenme Portalı</span>
-                        <span class="text-xs font-normal text-gray-400 font-sans hidden sm:inline">// Elifbâ & Tecvid Mektebi</span>
-                    </h1>
-                </div>
-            </div>
-
-            <!-- Sağ Araçlar ve İlerleme -->
-            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
-                <div class="px-4 py-2 rounded-2xl bg-studio-950/80 border border-white/10 flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="user-progress-text" class="text-xs font-bold text-gray-200 font-mono">0 / 87 Ders (%0)</span>
-                </div>
-                <button onclick="toggleAudio()" class="p-2.5 rounded-2xl bg-studio-950/80 border border-white/10 hover:border-amber-500/50 text-gray-300 hover:text-white transition" title="Ses Efektleri">
-                    <span id="sfxIcon">🔊</span>
-                </button>
-                <a href="/giris" id="portal-auth-btn" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-500/20 to-amber-600/20 border border-amber-500/35 text-amber-300 hover:border-amber-400 hover:text-white transition text-xs font-bold flex items-center gap-1.5 shadow-sm" title="Giriş Yap / Profil">
-                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                    <span id="portal-auth-btn-text">Giriş Yap</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- 2 ANA AŞAMA SEKMELERİ (ELİFBÂ & TECVİD) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-            <button onclick="switchStage(1)" id="stage-btn-1" class="stage-pill active justify-center py-3">
-                <span class="w-7 h-7 rounded-lg bg-black/20 flex items-center justify-center text-sm font-bold font-mono">1</span>
-                <span class="text-sm font-bold">1. Aşama: Elifbâ (Harf & Harekeler)</span>
-            </button>
-            <button onclick="switchStage(2)" id="stage-btn-2" class="stage-pill justify-center py-3">
-                <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold font-mono">2</span>
-                <span class="text-sm font-bold">2. Aşama: Tecvid Kuralları</span>
-            </button>
-        </div>
-
-        <!-- HIZLI DERS SEÇİCİ & GEÇİŞ ÇUBUĞU -->
-        <div class="mt-3 p-3 rounded-2xl bg-studio-900/60 border border-white/5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 flex-1 min-w-[280px]">
-                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Ders Seç:</span>
-                <select id="lesson-select" onchange="onSelectLessonChange(this.value)" class="w-full bg-studio-950 border border-white/15 text-white text-xs font-medium rounded-xl px-3 py-2 outline-none focus:border-amber-500 transition">
-                    <!-- Dinamik doldurulur -->
-                </select>
-            </div>
-            <div class="flex items-center gap-2">
-                <button onclick="prevLesson()" id="btn-prev-lesson" class="px-3.5 py-1.5 rounded-xl bg-studio-950 hover:bg-studio-800 border border-white/10 text-xs font-bold text-gray-300 hover:text-white transition flex items-center gap-1.5">
+    <!-- ZAKIRUN ORTAK ÜST NAVİGASYON ÇUBUĞU -->
+    <header class="border-b border-white/5 bg-studio-950/70 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 py-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <!-- Sol Logo ve Ana Siteye Dönüş -->
+            <div class="flex items-center gap-3">
+                <a id="zakirun-main-return-link" href="https://zakirun.com" class="px-3 py-1.5 rounded-xl bg-studio-900 border border-gray-700 hover:border-amber-500 text-gray-300 hover:text-white transition flex items-center gap-1.5 text-xs font-bold shrink-0" title="Zakirun.com Kur'an Okuma Ekranına Dön">
                     <span>←</span>
-                    <span class="hidden sm:inline">Önceki Ders</span>
+                    <span class="hidden sm:inline">Oku</span>
+                </a>
+                <a href="/" class="flex items-center gap-2.5 group" dir="ltr">
+                    <span class="inline-flex items-baseline font-bold tracking-wider select-none">
+                        <span class="text-base sm:text-lg font-black tracking-tight text-white">ZAKİRUN</span>
+                        <span class="text-xs sm:text-sm font-bold text-emerald-400 ml-0.5">.COM</span>
+                    </span>
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-bold tracking-wider text-amber-300 uppercase">
+                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Elifbâ &amp; Tecvid Mektebi</span>
+                    </span>
+                </a>
+            </div>
+
+            <!-- Sağ Araçlar, İlerleme, Tema & Tek Oturum (SSO) -->
+            <div class="flex items-center space-x-2 sm:space-x-3 text-xs">
+                <div class="px-3 py-1.5 rounded-full bg-studio-900 border border-white/10 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="user-progress-text" class="text-[11px] sm:text-xs font-bold text-gray-200 font-mono">0 / 87 Ders (%0)</span>
+                </div>
+                <button onclick="toggleAudio()" id="sfxBtn" class="px-3 py-1.5 rounded-full bg-studio-800 border border-gray-700 hover:border-amber-500 text-gray-300 hover:text-white transition flex items-center gap-1.5 font-mono" title="Ses Efektleri">
+                    <span id="sfxIcon">🔊</span>
+                    <span class="hidden sm:inline">SES</span>
                 </button>
-                <button onclick="nextLesson()" id="btn-next-lesson" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black transition flex items-center gap-1.5 shadow-md shadow-amber-500/20">
-                    <span class="hidden sm:inline">Sonraki Ders</span>
-                    <span>→</span>
-                </button>
+
+                <!-- Giriş Yap & Kullanıcı Profil Menüsü -->
+                <div id="auth-nav-wrapper" class="relative">
+                    <a href="/giris" id="portal-auth-btn" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold transition flex items-center gap-1.5 shadow-md shadow-amber-500/20 hover:scale-105 transform active:scale-95" title="Zakirun.com ile Giriş Yap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                        <span id="portal-auth-btn-text">Giriş Yap</span>
+                    </a>
+
+                    <div id="portal-user-profile-menu" class="hidden relative">
+                        <button type="button" onclick="togglePortalUserMenu()" class="flex items-center gap-2 px-3 py-1 rounded-full bg-studio-900 border border-amber-500/40 hover:border-amber-400 transition shadow-sm group">
+                            <img id="portal-user-avatar" src="" alt="Avatar" class="w-6 h-6 rounded-full border border-amber-400/50 object-cover bg-amber-500/20">
+                            <span id="portal-user-name" class="font-bold text-white max-w-[90px] truncate">Kullanıcı</span>
+                            <span class="text-amber-400 text-[10px]">▼</span>
+                        </button>
+                        <div id="portal-user-dropdown" class="hidden absolute right-0 top-full mt-2 w-52 bg-studio-900/95 border border-amber-500/30 rounded-2xl p-2 shadow-2xl backdrop-blur-xl z-50 space-y-1 divide-y divide-white/5">
+                            <div class="px-3 py-2 text-[11px] text-gray-400">
+                                <div id="portal-dropdown-full-name" class="font-bold text-white truncate text-xs"></div>
+                                <div id="portal-dropdown-email" class="truncate font-mono text-[10px] text-gray-400"></div>
+                            </div>
+                            <div class="pt-1 space-y-0.5">
+                                <a href="https://ezberle.zakirun.com/" data-zakirun-nav="ezberle" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                                    <span>🔄</span>
+                                    <span>Ezber &amp; Hıfz Merkezi</span>
+                                </a>
+                                <a href="/karne" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 transition">
+                                    <span>⭐</span>
+                                    <span>Hıfz Karnem</span>
+                                </a>
+                                <button type="button" onclick="logoutPortalUser()" class="w-full text-left flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition">
+                                    <span>🚪</span>
+                                    <span>Çıkış Yap</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
 
     <!-- ANA İÇERİK ALANI -->
-    <main class="max-w-7xl mx-auto space-y-6">
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-6">
+
+        <!-- Ortak 4'lü Zakirun Vizyon Sekme Barı (zakirun.com & ezberle.zakirun.com ile Birebir Senkron) -->
+        <nav aria-label="Kur'an-ı Kerîm Bölümleri" class="zk-tabs">
+            <a href="/" class="zk-tab on" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 9l10-5 10 5-10 5-10-5z" />
+                    <path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5" />
+                    <path d="M22 9v6" />
+                </svg>
+                <span>Öğren</span>
+            </a>
+            <a href="https://zakirun.com/" data-zakirun-nav="oku" class="zk-tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z" />
+                    <path d="M12 6.5v13" />
+                </svg>
+                <span>Oku</span>
+            </a>
+            <a href="https://ezberle.zakirun.com/" data-zakirun-nav="ezberle" class="zk-tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" />
+                    <path d="M21 3v5h-5" />
+                    <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+                    <path d="M3 21v-5h5" />
+                </svg>
+                <span>Ezberle</span>
+            </a>
+            <a href="https://zakirun.com/tefekkur-tv" data-zakirun-nav="tefekkur" class="zk-tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
+                    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+                </svg>
+                <span>Tefekkür Et</span>
+                <span class="zk-dot" aria-hidden="true"></span>
+            </a>
+        </nav>
+
+        <!-- ÖĞRENME KÜRSÜSÜ ÜST BAŞLIK & MÜFREDAT KONTROLLERİ -->
+        <section class="space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/25">DİYANET İŞLERİ BAŞKANLIĞI MÜFREDATI</span>
+                        <span class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/20">87 DERS &amp; OTANTİK SES</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight mt-1.5">
+                        Kur'an-ı Kerim'i <span class="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 bg-clip-text text-transparent">Adım Adım Öğrenelim</span>
+                    </h1>
+                </div>
+                <p class="text-xs text-gray-400 max-w-md leading-relaxed">
+                    28 harfin mahrecini, harekeleri, cezm/şeddeyi ve tecvid kaidelerini sesli telaffuzlarla ders ders öğrenin.
+                </p>
+            </div>
+
+            <!-- 2 ANA AŞAMA SEKMELERİ (ELİFBÂ & TECVİD) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button onclick="switchStage(1)" id="stage-btn-1" class="stage-pill active justify-center py-3">
+                    <span class="w-7 h-7 rounded-lg bg-black/20 flex items-center justify-center text-sm font-bold font-mono">1</span>
+                    <span class="text-sm font-bold">1. Aşama: Elifbâ (Harf &amp; Harekeler)</span>
+                </button>
+                <button onclick="switchStage(2)" id="stage-btn-2" class="stage-pill justify-center py-3">
+                    <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold font-mono">2</span>
+                    <span class="text-sm font-bold">2. Aşama: Tecvid Kuralları</span>
+                </button>
+            </div>
+
+            <!-- HIZLI DERS SEÇİCİ & GEÇİŞ ÇUBUĞU -->
+            <div class="p-3 rounded-2xl bg-studio-900/60 border border-white/5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2 flex-1 min-w-[260px]">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap">Ders Seç:</span>
+                    <select id="lesson-select" onchange="onSelectLessonChange(this.value)" class="w-full bg-studio-950 border border-white/15 text-white text-xs font-medium rounded-xl px-3 py-2 outline-none focus:border-amber-500 transition">
+                        <!-- Dinamik doldurulur -->
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="prevLesson()" id="btn-prev-lesson" class="px-3.5 py-1.5 rounded-xl bg-studio-950 hover:bg-studio-800 border border-white/10 text-xs font-bold text-gray-300 hover:text-white transition flex items-center gap-1.5">
+                        <span>←</span>
+                        <span class="hidden sm:inline">Önceki Ders</span>
+                    </button>
+                    <button onclick="nextLesson()" id="btn-next-lesson" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-black transition flex items-center gap-1.5 shadow-md shadow-amber-500/20">
+                        <span class="hidden sm:inline">Sonraki Ders</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+        </section>
 
         <!-- DERS BAŞLIK KARTI -->
         <section class="p-6 md:p-8 rounded-3xl bg-studio-900/70 border border-white/10 backdrop-blur-md relative overflow-hidden shadow-xl">
@@ -312,7 +400,7 @@
         </section>
 
         <!-- DİYANET DERS GRUPLARI & TABLOLARI -->
-        <section id="cards-grid" class="cards-grid" data-testid="cards-grid" class="cards-grid" data-cards-grid="true" class="space-y-6">
+        <section id="cards-grid" class="cards-grid space-y-6" data-testid="cards-grid" data-cards-grid="true">
             <!-- Dinamik doldurulur -->
         </section>
 
@@ -358,7 +446,7 @@
     </main>
 
     <!-- FOOTER -->
-    <footer class="max-w-7xl mx-auto mt-12 py-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gray-500">
+    <footer class="max-w-6xl mx-auto w-full mt-12 px-4 sm:px-6 py-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-gray-500">
         <div>
             Müfredat & Ses Kaynakları: <strong class="text-gray-300">Diyanet İşleri Başkanlığı Kur'an Portalı</strong> (<a href="https://kuran.diyanet.gov.tr/elifba" target="_blank" class="text-amber-400 hover:underline">kuran.diyanet.gov.tr/elifba</a>)
         </div>
@@ -1219,13 +1307,68 @@
         function checkPortalAuth() {
             try {
                 const uRaw = localStorage.getItem('zakirun_user');
+                const loginBtn = document.getElementById('portal-auth-btn');
+                const userMenu = document.getElementById('portal-user-profile-menu');
                 if (uRaw) {
                     const u = JSON.parse(uRaw);
+                    const firstName = u.name ? u.name.split(' ')[0] : 'Profil';
                     const txtEl = document.getElementById('portal-auth-btn-text');
-                    if (txtEl) txtEl.innerText = u.name ? u.name.split(' ')[0] : 'Profil';
+                    if (txtEl) txtEl.innerText = firstName;
+                    if (loginBtn && userMenu) {
+                        loginBtn.classList.add('hidden');
+                        userMenu.classList.remove('hidden');
+                        const nameEl = document.getElementById('portal-user-name');
+                        const fullEl = document.getElementById('portal-dropdown-full-name');
+                        const mailEl = document.getElementById('portal-dropdown-email');
+                        const avatarEl = document.getElementById('portal-user-avatar');
+                        if (nameEl) nameEl.innerText = firstName;
+                        if (fullEl) fullEl.innerText = u.name || 'Kullanıcı';
+                        if (mailEl) mailEl.innerText = u.email || '';
+                        if (avatarEl) {
+                            avatarEl.src = u.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(u.name || 'User')}`;
+                        }
+                    }
+                } else if (loginBtn && userMenu) {
+                    loginBtn.classList.remove('hidden');
+                    userMenu.classList.add('hidden');
+                    if (window.ZakirunTheme && typeof window.ZakirunTheme.getLoginUrl === 'function') {
+                        loginBtn.setAttribute('href', window.ZakirunTheme.getLoginUrl('login'));
+                    }
                 }
-            } catch(e) {}
+            } catch (e) {}
         }
+
+        function togglePortalUserMenu() {
+            const dd = document.getElementById('portal-user-dropdown');
+            if (dd) dd.classList.toggle('hidden');
+        }
+
+        function logoutPortalUser() {
+            if (confirm('Çıkış yapmak istediğinize emin misiniz?')) {
+                localStorage.removeItem('zakirun_user');
+                if (window.ZakirunTheme && typeof window.ZakirunTheme.clearSsoToken === 'function') {
+                    window.ZakirunTheme.clearSsoToken();
+                }
+                checkPortalAuth();
+                const dd = document.getElementById('portal-user-dropdown');
+                if (dd) dd.classList.add('hidden');
+                if (window.ZakirunTheme && typeof window.ZakirunTheme.getLogoutUrl === 'function') {
+                    window.location.assign(window.ZakirunTheme.getLogoutUrl());
+                }
+            }
+        }
+
+        window.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('auth-nav-wrapper');
+            const dd = document.getElementById('portal-user-dropdown');
+            if (wrapper && dd && !wrapper.contains(e.target)) {
+                dd.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('zakirun_auth_updated', () => {
+            checkPortalAuth();
+        });
 
         window.addEventListener('DOMContentLoaded', () => {
             initPortal();

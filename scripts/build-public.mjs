@@ -38,7 +38,7 @@ function copyDir(src, dest) {
 fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
 ensureDir(PUBLIC_DIR);
 
-// 1. Active HTML pages -> public/pages/*.html + public/index.html
+// 1. Active HTML pages -> public/pages/*.html (root "/" is routed by hostname in src/worker.ts)
 const pagesDir = path.join(ROOT, "pages");
 const publicPagesDir = path.join(PUBLIC_DIR, "pages");
 ensureDir(publicPagesDir);
@@ -47,7 +47,6 @@ for (const entry of fs.readdirSync(pagesDir, { withFileTypes: true })) {
     copyFile(path.join(pagesDir, entry.name), path.join(publicPagesDir, entry.name));
   }
 }
-copyFile(path.join(pagesDir, "index.html"), path.join(PUBLIC_DIR, "index.html"));
 // Legacy archive fallback if present
 const legacyHtml = path.join(pagesDir, "archive", "kuran_tv_bilgi_yarismasi.html");
 if (fs.existsSync(legacyHtml)) {

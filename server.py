@@ -392,6 +392,8 @@ takeover_lock = asyncio.Lock()
 # 0. ZAKİRUN HÂFIZLIK YARIŞMALARI (SADELEŞTİRİLMİŞ MODÜLER SAYFALAR)
 # =====================================================================
 @app.get("/", response_class=HTMLResponse)
+@app.get("/ezberle", response_class=HTMLResponse)
+@app.get("/hafizlik", response_class=HTMLResponse)
 def root_home():
     """Zakirun Kur'an Oyunları ultra sade ana sayfasını sunar (Sadece oyun kartları)."""
     idx_file = get_page_path("index.html")

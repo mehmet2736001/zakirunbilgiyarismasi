@@ -13,6 +13,44 @@
     'zakirun2.asliortabakan40.workers.dev': true
   };
   var DEFAULT_MAIN_ORIGIN = 'https://zakirun.com';
+  var OGREN_ORIGIN = 'https://ogren.zakirun.com';
+  var EZBERLE_ORIGIN = 'https://ezberle.zakirun.com';
+  var SSO_TOKEN_STORAGE_KEY = 'zakirun_fb_idtoken_v1';
+  var SSO_TOKEN_MAX_AGE_MS = 50 * 60 * 1000;
+
+  function isLocalDevHost() {
+    var host = (window.location.hostname || '').toLowerCase();
+    return host === '127.0.0.1' || host === 'localhost';
+  }
+
+  function saveSsoToken(token) {
+    if (!token) return;
+    try {
+      sessionStorage.setItem(
+        SSO_TOKEN_STORAGE_KEY,
+        JSON.stringify({ token: token, savedAt: Date.now() })
+      );
+    } catch (e) {}
+  }
+
+  function getFreshSsoToken() {
+    try {
+      var raw = sessionStorage.getItem(SSO_TOKEN_STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.token && Date.now() - Number(parsed.savedAt || 0) < SSO_TOKEN_MAX_AGE_MS) {
+        return String(parsed.token);
+      }
+      sessionStorage.removeItem(SSO_TOKEN_STORAGE_KEY);
+    } catch (e) {}
+    return null;
+  }
+
+  function clearSsoToken() {
+    try {
+      sessionStorage.removeItem(SSO_TOKEN_STORAGE_KEY);
+    } catch (e) {}
+  }
 
   function readCookie(name) {
     try {
@@ -188,9 +226,36 @@
       return base + '/tefekkur-tv?' + q;
     }
     if (tab === 'ezberle') {
-      return base + '/?tab=ezberle&' + q;
+      return buildPortalHref('ezberle');
     }
     return base + '/?' + q;
+  }
+
+  function buildPortalHref(tab) {
+    if (tab === 'oku' || tab === 'tefekkur') {
+      return buildMainSiteHref(tab);
+    }
+
+    if (isLocalDevHost()) {
+      return tab === 'ogren' ? '/ogren' : '/ezberle';
+    }
+
+    var targetOrigin = tab === 'ogren' ? OGREN_ORIGIN : EZBERLE_ORIGIN;
+    if ((window.location.origin || '').toLowerCase() === targetOrigin) {
+      return '/';
+    }
+
+    var q =
+      'theme=' +
+      encodeURIComponent(state.theme) +
+      '&accent=' +
+      encodeURIComponent(state.accent) +
+      '&from=' +
+      encodeURIComponent(getMainOrigin());
+
+    var ssoToken = getFreshSsoToken();
+    var hash = ssoToken ? '#zakirun_sso=' + encodeURIComponent(ssoToken) : '';
+    return targetOrigin + '/?' + q + hash;
   }
 
   function getLoginUrl(mode) {
@@ -273,6 +338,7 @@
 
       if (isLogout || isGuest) {
         localStorage.removeItem('zakirun_user');
+        clearSsoToken();
         dispatchAuthUpdated(null);
         return;
       }
@@ -291,6 +357,7 @@
               try {
                 localStorage.setItem('zakirun_user', JSON.stringify(data.user));
               } catch (e) {}
+              saveSsoToken(ssoToken);
               dispatchAuthUpdated(data.user);
             }
           })
@@ -307,12 +374,22 @@
       var loginBtn = document.getElementById('btn-nav-login');
       if (loginBtn) loginBtn.setAttribute('href', getLoginUrl('login'));
 
+      var portalAuthBtn = document.getElementById('portal-auth-btn');
+      if (portalAuthBtn && !getCurrentUser()) {
+        portalAuthBtn.setAttribute('href', getLoginUrl('login'));
+      }
+
       var navLinks = document.querySelectorAll('[data-zakirun-nav]');
       for (var i = 0; i < navLinks.length; i++) {
         var el = navLinks[i];
         var targetTab = el.getAttribute('data-zakirun-nav');
-        if (targetTab === 'oku' || targetTab === 'ezberle' || targetTab === 'tefekkur') {
-          el.setAttribute('href', buildMainSiteHref(targetTab));
+        if (
+          targetTab === 'ogren' ||
+          targetTab === 'oku' ||
+          targetTab === 'ezberle' ||
+          targetTab === 'tefekkur'
+        ) {
+          el.setAttribute('href', buildPortalHref(targetTab));
         }
       }
     } catch (e) {}
@@ -411,11 +488,17 @@
     },
     getMainOrigin: getMainOrigin,
     buildMainSiteHref: buildMainSiteHref,
+    buildPortalHref: buildPortalHref,
     getLoginUrl: getLoginUrl,
     getLogoutUrl: getLogoutUrl,
+    clearSsoToken: clearSsoToken,
     getCurrentUser: getCurrentUser,
     getActivePlayerName: getActivePlayerName
   };
+
+  window.addEventListener('zakirun_auth_updated', function () {
+    syncMainSiteLinks();
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     injectHeaderThemeToggle();
