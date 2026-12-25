@@ -1041,7 +1041,7 @@
             // Giriş yapıldığında kullanıcı doğrudan uygulama ana sayfasına yönlendirilir
             setTimeout(() => {
                 const params = new URLSearchParams(window.location.search);
-                const redirect = params.get('redirect') || '/';
+                const redirect = params.get('redirect') || (window.__ZAKIRUN_BASE__ || '/');
                 window.location.href = redirect;
             }, 1100);
         }

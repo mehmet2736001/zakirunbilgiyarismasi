@@ -107,6 +107,20 @@ const ASSET_ALIASES: Record<string, string> = {
   "/logo.png": "/LOGO.png",
 };
 
+type MountPrefix = "" | "/ogren" | "/ezberle";
+
+function parseMountPrefix(pathname: string): { mountPrefix: MountPrefix; innerPath: string } {
+  if (pathname === "/ogren" || pathname.startsWith("/ogren/")) {
+    const rest = pathname.slice("/ogren".length) || "/";
+    return { mountPrefix: "/ogren", innerPath: rest };
+  }
+  if (pathname === "/ezberle" || pathname.startsWith("/ezberle/")) {
+    const rest = pathname.slice("/ezberle".length) || "/";
+    return { mountPrefix: "/ezberle", innerPath: rest };
+  }
+  return { mountPrefix: "", innerPath: pathname };
+}
+
 function resolveRootPage(url: URL, request: Request): string {
   const portalOverride = (url.searchParams.get("portal") || "").toLowerCase();
   if (portalOverride === "ogren") return "/pages/kuran_ogrenme_portali.html";
@@ -121,13 +135,73 @@ function resolveRootPage(url: URL, request: Request): string {
   return "/pages/index.html";
 }
 
-async function serveAssetPath(env: Env, origin: string, assetPath: string, varyHost = false): Promise<Response> {
+function buildMountRuntimeShim(mountPrefix: "/ogren" | "/ezberle"): string {
+  const p = JSON.stringify(mountPrefix);
+  return (
+    `<script>(function(p){window.__ZAKIRUN_BASE__=p;` +
+    `var f=window.fetch.bind(window);` +
+    `function rw(u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(p+'/')!==0&&` +
+    `(u.indexOf('/api/')===0||u.indexOf('/audio/')===0||u.indexOf('/elifletter/')===0)){return p+u;}return u;}` +
+    `window.fetch=function(i,n){if(typeof i==='string'){i=rw(i);}return f(i,n);};` +
+    `var d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'src');` +
+    `if(d&&d.set){Object.defineProperty(HTMLMediaElement.prototype,'src',{configurable:true,enumerable:true,get:d.get,set:function(v){d.set.call(this,rw(v));}});}` +
+    `var A=window.Audio;if(A){window.Audio=function(s){return new A(s!==undefined?rw(s):s);};window.Audio.prototype=A.prototype;}` +
+    `})(${p});</script>`
+  );
+}
+
+function rewriteHtmlForMountPrefix(html: string, mountPrefix: "/ogren" | "/ezberle"): string {
+  const shim = buildMountRuntimeShim(mountPrefix);
+  let out = html;
+
+  // 1. Inject runtime fetch/audio shim BEFORE zakirun_theme.js
+  if (out.includes('<script src="/zakirun_theme.js">')) {
+    out = out.replace('<script src="/zakirun_theme.js">', `${shim}\n    <script src="${mountPrefix}/zakirun_theme.js">`);
+  } else {
+    out = out.replace("</head>", `${shim}\n</head>`);
+  }
+
+  // 2. Prefix static asset paths so requests stay strictly inside /ogren/* or /ezberle/*
+  out = out
+    .replaceAll('href="/zakirun_theme.css"', `href="${mountPrefix}/zakirun_theme.css"`)
+    .replaceAll('src="/supabase_client.js"', `src="${mountPrefix}/supabase_client.js"`)
+    .replaceAll("url('/zakirun.com.woff2')", `url('${mountPrefix}/zakirun.com.woff2')`)
+    .replaceAll('url("/zakirun.com.woff2")', `url("${mountPrefix}/zakirun.com.woff2")`)
+    .replaceAll('src="/LOGO.png"', `src="${mountPrefix}/LOGO.png"`)
+    .replaceAll('src="/logo.png"', `src="${mountPrefix}/logo.png"`);
+
+  // 3. Prefix internal Ezberle & subpage navigation links
+  out = out
+    .replaceAll('href="/oyun/', 'href="/ezberle/oyun/')
+    .replaceAll('href="/turnuvalar"', 'href="/ezberle/turnuvalar"')
+    .replaceAll('href="/karne"', 'href="/ezberle/karne"')
+    .replaceAll('href="/giris"', 'href="/ezberle/giris"')
+    .replaceAll('href="/"', `href="${mountPrefix}"`)
+    .replaceAll("window.location.href = '/'", `window.location.href = '${mountPrefix}'`)
+    .replaceAll('window.location.href = "/"', `window.location.href = "${mountPrefix}"`);
+
+  return out;
+}
+
+async function serveAssetPath(
+  env: Env,
+  origin: string,
+  assetPath: string,
+  varyHost = false,
+  mountPrefix: MountPrefix = ""
+): Promise<Response> {
   const resp = await env.ASSETS.fetch(new Request(`${origin}${assetPath}`));
   if (resp.ok && assetPath.endsWith(".html")) {
     const headers = new Headers(resp.headers);
     headers.set("Content-Type", "text/html; charset=utf-8");
     if (varyHost) {
       headers.set("Vary", "Host");
+    }
+    if (mountPrefix) {
+      const rawHtml = await resp.text();
+      const rewritten = rewriteHtmlForMountPrefix(rawHtml, mountPrefix);
+      headers.delete("Content-Length");
+      return new Response(rewritten, { status: resp.status, headers });
     }
     return new Response(resp.body, { status: resp.status, headers });
   }
@@ -334,32 +408,48 @@ export default {
     const pathname = url.pathname;
 
     try {
-      // 1. API Routes
-      if (pathname.startsWith("/api/")) {
-        return await routeApi(request, env, url);
+      const { mountPrefix, innerPath } = parseMountPrefix(pathname);
+
+      // 1. API Routes (supports both /api/* and /ogren/api/*, /ezberle/api/*)
+      if (innerPath.startsWith("/api/")) {
+        const apiUrl = new URL(request.url);
+        apiUrl.pathname = innerPath;
+        return await routeApi(request, env, apiUrl);
       }
 
-      // 2. Clean HTML Page Routes (with Hostname-aware Root Dispatch: ogren vs ezberle)
-      const normalizedPath = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-      if (normalizedPath === "/") {
-        return await serveAssetPath(env, url.origin, resolveRootPage(url, request), true);
+      // 2. Clean HTML Page Routes (supports zakirun.com/ogren*, zakirun.com/ezberle*, and subdomain roots)
+      const normalizedInner =
+        innerPath.length > 1 && innerPath.endsWith("/") ? innerPath.slice(0, -1) : innerPath;
+
+      if (mountPrefix === "/ogren" && normalizedInner === "/") {
+        return await serveAssetPath(env, url.origin, "/pages/kuran_ogrenme_portali.html", false, "/ogren");
       }
-      const mappedPage = PAGE_ROUTES[normalizedPath];
+      if (mountPrefix === "/ezberle" && normalizedInner === "/") {
+        return await serveAssetPath(env, url.origin, "/pages/index.html", false, "/ezberle");
+      }
+      if (mountPrefix === "" && normalizedInner === "/") {
+        return await serveAssetPath(env, url.origin, resolveRootPage(url, request), true, "");
+      }
+
+      const mappedPage = PAGE_ROUTES[normalizedInner];
       if (mappedPage) {
-        return await serveAssetPath(env, url.origin, mappedPage);
+        return await serveAssetPath(env, url.origin, mappedPage, false, mountPrefix);
       }
 
       // 3. Static Asset Aliases
-      const mappedAsset = ASSET_ALIASES[normalizedPath];
+      const mappedAsset = ASSET_ALIASES[normalizedInner];
       if (mappedAsset) {
         return await serveAssetPath(env, url.origin, mappedAsset);
       }
 
       // 4. Audio Fallback & Diyanet CDN Proxy
-      const audioResp = await handleAudioFallback(env, url.origin, pathname);
+      const audioResp = await handleAudioFallback(env, url.origin, innerPath);
       if (audioResp) return audioResp;
 
-      // 5. Fallback to Static Assets
+      // 5. Fallback to Static Assets (stripping /ogren or /ezberle mount prefix if present)
+      if (mountPrefix) {
+        return await env.ASSETS.fetch(new Request(`${url.origin}${innerPath}`));
+      }
       return await env.ASSETS.fetch(request);
     } catch (err) {
       console.error(

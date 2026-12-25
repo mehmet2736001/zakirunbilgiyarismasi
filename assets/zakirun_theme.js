@@ -23,6 +23,50 @@
     return host === '127.0.0.1' || host === 'localhost';
   }
 
+  function isSameOriginMainSite() {
+    var host = (window.location.hostname || '').toLowerCase();
+    return !!ALLOWED_MAIN_HOSTS[host];
+  }
+
+  function syncSameOriginMainAuth() {
+    if (!isSameOriginMainSite()) return;
+    try {
+      var hasMainAccounts = localStorage.getItem('zakirun_offline_accounts_v1');
+      if (!hasMainAccounts) return;
+      var isAuth = localStorage.getItem('zakirun_session_authenticated_v1') === 'true';
+      if (!isAuth) {
+        var rawHash = window.location.hash || '';
+        if (rawHash.indexOf('zakirun_sso=') === -1) {
+          localStorage.removeItem('zakirun_user');
+          clearSsoToken();
+        }
+        return;
+      }
+      if (!localStorage.getItem('zakirun_user')) {
+        var activeId = localStorage.getItem('zakirun_active_user_id_v1');
+        var accounts = JSON.parse(hasMainAccounts);
+        if (Array.isArray(accounts) && activeId && activeId !== 'usr_guest') {
+          for (var i = 0; i < accounts.length; i++) {
+            var acc = accounts[i];
+            if (acc && acc.id === activeId && !acc.isGuest) {
+              localStorage.setItem(
+                'zakirun_user',
+                JSON.stringify({
+                  id: acc.id,
+                  name: acc.displayName || acc.username || 'Kullanıcı',
+                  email: acc.email || '',
+                  avatar_url: acc.avatarUrl || '',
+                  hifz_tier: 'Mutavassıt'
+                })
+              );
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   function saveSsoToken(token) {
     if (!token) return;
     try {
@@ -216,6 +260,12 @@
   }
 
   function buildMainSiteHref(tab) {
+    if (isSameOriginMainSite()) {
+      if (tab === 'tefekkur') return '/tefekkur-tv';
+      if (tab === 'ogren') return '/ogren';
+      if (tab === 'ezberle') return '/ezberle';
+      return '/';
+    }
     var base = getMainOrigin();
     var q =
       'theme=' +
@@ -232,6 +282,13 @@
   }
 
   function buildPortalHref(tab) {
+    if (isSameOriginMainSite()) {
+      if (tab === 'ogren') return '/ogren';
+      if (tab === 'ezberle') return '/ezberle';
+      if (tab === 'tefekkur') return '/tefekkur-tv';
+      return '/';
+    }
+
     if (tab === 'oku' || tab === 'tefekkur') {
       return buildMainSiteHref(tab);
     }
@@ -260,8 +317,16 @@
 
   function getLoginUrl(mode) {
     var safeMode = mode === 'register' ? 'register' : 'login';
-    var base = getMainOrigin();
     var returnTo = window.location.origin + window.location.pathname;
+    if (isSameOriginMainSite()) {
+      return (
+        '/?auth=' +
+        encodeURIComponent(safeMode) +
+        '&return_to=' +
+        encodeURIComponent(returnTo)
+      );
+    }
+    var base = getMainOrigin();
     return (
       base +
       '/?auth=' +
@@ -276,8 +341,12 @@
   }
 
   function getLogoutUrl() {
+    var returnPath = (window.__ZAKIRUN_BASE__ || '/');
+    var returnTo = window.location.origin + returnPath;
+    if (isSameOriginMainSite()) {
+      return '/?auth=logout&return_to=' + encodeURIComponent(returnTo);
+    }
     var base = getMainOrigin();
-    var returnTo = window.location.origin + '/';
     return (
       base +
       '/?auth=logout&return_to=' +
@@ -468,6 +537,7 @@
 
   // Apply immediately in <head> before paint (zero FOUC) & consume SSO hash
   applyTheme(state.theme, state.accent, true);
+  syncSameOriginMainAuth();
   consumeIncomingSsoHash();
 
   window.ZakirunTheme = {
